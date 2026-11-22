@@ -15,6 +15,7 @@ App móvil para jugadores de League of Legends. Muestra tu campeón principal, t
 
 - La clave se guarda como **secreto del Worker** (`wrangler secret put RIOT_API_KEY`). No está en el código ni en la app.
 - El proxy solo deja pasar los endpoints que usa la app (lista blanca), solo acepta `GET` y guarda en caché las respuestas en el borde de Cloudflare.
+- Limita las consultas por instalación de la app y por IP (Rate Limiting de Workers, configurado en `proxy/wrangler.jsonc`), para que nadie agote la cuota de la clave. La app envía un identificador aleatorio de instalación que no se relaciona con la cuenta de Riot.
 - La app solo conoce la URL del proxy, que se configura en `mobile/.env` (no se sube al repositorio).
 
 ## Puesta en marcha

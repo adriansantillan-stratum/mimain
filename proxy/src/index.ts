@@ -5,9 +5,21 @@
  * - Solo deja pasar los endpoints que usa la app (lista blanca), para no
  *   funcionar como un proxy abierto ni como «data broker» (políticas de Riot).
  * - No procesa el JSON: lo transmite tal cual para gastar el mínimo de CPU.
+ * - Limita las consultas por instalación de la app y por IP, para que nadie pueda
+ *   gastar la cuota de la clave de Riot de todos (ver `checkLimits`).
  */
+
+/** Binding de Rate Limiting de Workers (límite aproximado, por ubicación de Cloudflare). */
+interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface Env {
   RIOT_API_KEY?: string;
+  /** Límite por instalación de la app (cabecera `X-MiMain-Client`). */
+  CLIENT_LIMIT?: RateLimiter;
+  /** Límite por IP, más alto: en redes móviles muchas personas comparten IP (CGNAT). */
+  IP_LIMIT?: RateLimiter;
 }
 
 const PLATFORMS = new Set([
@@ -39,8 +51,40 @@ const QUERY_KEYS = new Set(['start', 'count', 'queue', 'type', 'startTime', 'end
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'X-MiMain-Client',
   'Access-Control-Expose-Headers': 'Retry-After',
 };
+
+/** Identificador aleatorio que genera cada instalación de la app. No identifica a la persona. */
+const CLIENT_ID = /^[a-f0-9]{16,64}$/;
+
+/** Segundos del periodo de los límites; debe coincidir con `simple.period` en wrangler.jsonc. */
+const LIMIT_PERIOD = 60;
+
+/** Barras, contrabarras, puntos o nulos codificados: la app nunca los envía en la ruta. */
+const ENCODED_TRICKS = /%(2f|5c|2e|00)/i;
+
+/**
+ * Devuelve una respuesta 429 si se pasó algún límite, o `null` si puede seguir.
+ * Sin bindings (por ejemplo, una versión vieja de wrangler) no limita nada.
+ */
+async function checkLimits(request: Request, env: Env): Promise<Response | null> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'sin-ip';
+  const header = request.headers.get('X-MiMain-Client')?.toLowerCase() ?? '';
+  // Sin identificador válido, la IP hace de identificador (con el límite más estricto).
+  const clientKey = CLIENT_ID.test(header) ? `c:${header}` : `ip:${ip}`;
+
+  const [byClient, byIp] = await Promise.all([
+    env.CLIENT_LIMIT?.limit({ key: clientKey }),
+    env.IP_LIMIT?.limit({ key: ip }),
+  ]);
+  if (byClient?.success === false || byIp?.success === false) {
+    const res = json({ error: 'Demasiadas consultas desde este dispositivo o red. Espera un minuto.' }, 429);
+    res.headers.set('Retry-After', String(LIMIT_PERIOD));
+    return res;
+  }
+  return null;
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -70,9 +114,14 @@ export default {
       });
     }
 
+    // El límite va antes de validar la ruta: así también cuentan los intentos de explorar.
+    const limited = await checkLimits(request, env);
+    if (limited) return limited;
+
     const match = url.pathname.match(/^\/v1\/([a-z0-9]+)(\/.+)$/);
     if (!match) return json({ error: 'Ruta no encontrada' }, 404);
     const [, route, riotPath] = match;
+    if (ENCODED_TRICKS.test(riotPath)) return json({ error: 'Ruta no válida' }, 400);
 
     const rule = RULES.find((r) => r.pattern.test(riotPath));
     if (!rule) return json({ error: 'Endpoint no permitido' }, 404);

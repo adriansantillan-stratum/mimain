@@ -3,5 +3,21 @@
   "name": "mimain-proxy",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Límites por ubicación de Cloudflare y aproximados (pueden pasarse un poco).
+  // Un perfil nuevo cuesta unas 27 consultas; refrescarlo, unas 6.
+  "ratelimits": [
+    {
+      // Por instalación de la app: unos 2 perfiles nuevos por minuto.
+      "name": "CLIENT_LIMIT",
+      "namespace_id": "4101",
+      "simple": { "limit": 60, "period": 60 }
+    },
+    {
+      // Por IP: más alto, porque en redes móviles muchas personas comparten IP.
+      "name": "IP_LIMIT",
+      "namespace_id": "4102",
+      "simple": { "limit": 300, "period": 60 }
+    }
+  ]
 }

@@ -2,6 +2,8 @@
  * Cliente de la API de Riot a través de NUESTRO proxy (Cloudflare Worker).
  * La clave de Riot nunca viaja en la app: el proxy la añade en el servidor.
  */
+import { getClientId } from './clientId';
+
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
 export const hasApi = API_URL.length > 0;
@@ -21,7 +23,7 @@ function messageFor(status: number, retryAfter?: number): string {
     case 404:
       return 'No encontramos esa cuenta o dato en este servidor.';
     case 429:
-      return `Demasiadas consultas a Riot. Intenta de nuevo en ${retryAfter ?? 'unos'} segundos.`;
+      return `Demasiadas consultas seguidas. Intenta de nuevo en ${retryAfter ?? 'unos'} segundos.`;
     case 401:
     case 403:
       return 'La clave de Riot del servidor no es válida o caducó (las claves de desarrollo duran 24 h).';
@@ -44,7 +46,9 @@ export async function riotGet<T>(
     : '';
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/v1/${route}/${path}${qs}`);
+    res = await fetch(`${API_URL}/v1/${route}/${path}${qs}`, {
+      headers: { 'X-MiMain-Client': await getClientId() },
+    });
   } catch {
     throw new ApiError(0, 'Sin conexión. Revisa tu internet.');
   }
