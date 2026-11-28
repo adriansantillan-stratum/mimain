@@ -13,6 +13,22 @@ La app sigue el idioma del teléfono: español, inglés o portugués. Cualquier 
 | `mobile/` | App de Expo (React Native, Expo Router). Ver [mobile/README.md](mobile/README.md) |
 | `proxy/` | Cloudflare Worker que añade la clave de Riot en el servidor. La app nunca la lleva |
 
+## Ramas
+
+| Rama | Qué lleva |
+|---|---|
+| `main` | La app para publicar, sin modo demo. |
+| `develop` | Lo mismo que `main` más el **modo demo** (datos ficticios, sin cuenta de Riot), para probar y mostrar la app. |
+
+`develop` es `main` más un solo commit que agrega el demo. Por eso los cambios van primero a `main` (o a ramas que salen de `main`) y después pasan a `develop`:
+
+```powershell
+git checkout develop
+git merge main
+```
+
+Nunca al revés: si `develop` se fusiona en `main`, el demo entra a `main`.
+
 ## Cómo funciona la clave de Riot
 
 - La clave se guarda como **secreto del Worker** (`wrangler secret put RIOT_API_KEY`). No está en el código ni en la app.
