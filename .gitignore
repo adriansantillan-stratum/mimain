@@ -21,6 +21,10 @@ web-build/
 google-services.json
 service-account*.json
 
+# Web: datos de quien publica y archivo de verificación de Riot (se ponen en tu PC)
+web/site.local.json
+web/riot.txt
+
 # Herramientas locales
 .claude/settings.local.json
 .DS_Store

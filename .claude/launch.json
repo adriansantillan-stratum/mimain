@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["mobile/node_modules/expo/bin/cli", "start", "mobile", "--web", "--port", "8081", "--clear"],
       "port": 8081
+    },
+    {
+      "name": "mimain-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["proxy/node_modules/wrangler/bin/wrangler.js", "pages", "dev", "web/dist", "--port", "8788"],
+      "port": 8788
     }
   ]
 }

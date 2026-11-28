@@ -12,6 +12,7 @@ La app sigue el idioma del teléfono: español, inglés o portugués. Cualquier 
 |---|---|
 | `mobile/` | App de Expo (React Native, Expo Router). Ver [mobile/README.md](mobile/README.md) |
 | `proxy/` | Cloudflare Worker que añade la clave de Riot en el servidor. La app nunca la lleva |
+| `web/` | Web pública en tres idiomas: qué hace la app, privacidad y términos. Riot la pide para la clave de producción. Ver [web/README.md](web/README.md) |
 
 ## Ramas
 

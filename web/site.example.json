@@ -1,0 +1,8 @@
+{
+  "domain": "https://mimain.example.com",
+  "operator": "Nombre de quien responde por MiMain",
+  "contactEmail": "contacto@example.com",
+  "country": { "es": "Perú", "en": "Peru", "pt": "Peru" },
+  "updated": "2026-11-28",
+  "playStoreUrl": ""
+}
