@@ -92,7 +92,9 @@ async function saveLedger(ledger: PetLedger): Promise<void> {
 
 async function syncPet(profile: Profile): Promise<PetLedger> {
   const stored = await loadLedger(profile.puuid);
-  const base = stored ?? newLedger(profile.puuid, Date.now());
+  const base =
+    stored ??
+    newLedger(profile.puuid, Date.now(), { countPast: profile.demo === true, games: profile.matches.length });
   const next = applyMatches(base, profile.matches);
   if (next !== stored) await saveLedger(next);
   return next;

@@ -95,12 +95,16 @@ export default function Home() {
           </Pressable>
         </View>
 
-        <DataStatus
-          updatedAt={profileQuery.dataUpdatedAt}
-          refreshError={profileQuery.isRefetchError ? profileQuery.error : undefined}
-          failed={profile.failedMatches}
-          total={profile.requestedMatches}
-        />
+        {profile.demo ? (
+          <Text style={styles.demo}>{L.common.demoBadge}</Text>
+        ) : (
+          <DataStatus
+            updatedAt={profileQuery.dataUpdatedAt}
+            refreshError={profileQuery.isRefetchError ? profileQuery.error : undefined}
+            failed={profile.failedMatches}
+            total={profile.requestedMatches}
+          />
+        )}
 
         <Text style={styles.section}>{L.home.mainTitle}</Text>
         {champion && lines ? (
@@ -138,6 +142,18 @@ const styles = StyleSheet.create({
   tag: { fontFamily: undefined, fontSize: 14, color: Colors.textDim },
   meta: { color: Colors.textDim, fontSize: 12.5, marginTop: 2 },
   link: { color: Colors.gold, fontSize: 13, textDecorationLine: 'underline' },
+  demo: {
+    alignSelf: 'center',
+    color: Colors.bg,
+    backgroundColor: Colors.gold,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
   section: {
     fontFamily: Fonts.displayRegular,
     color: Colors.goldLight,

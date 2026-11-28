@@ -6,6 +6,7 @@ export const en: Dict = {
   common: {
     retry: 'Try again',
     changeAccount: 'Switch account',
+    demoBadge: 'DEMO · sample data',
     victory: 'Victory',
     defeat: 'Defeat',
     remake: 'Remake',
@@ -104,13 +105,15 @@ export const en: Dict = {
     serverHint: 'If Riot reports it, we detect your server automatically.',
     errName: 'Enter your Riot ID name (3 to 16 characters).',
     errTag: "Enter your tag: you'll find it in the LoL client, under your name.",
-    errNoApi: "The server (proxy) with the Riot key isn't set up yet.",
+    errNoApi: "The server (proxy) with the Riot key isn't set up yet. In the meantime, try demo mode.",
     notFoundDefaultTag: (riotId, tag) =>
       `We couldn't find “${riotId}”. If your tag isn't ${tag}, type it in the # field (it's in the LoL client, under your name).`,
     notFound: (riotId) =>
       `We couldn't find “${riotId}”. Check the name and tag in the LoL client, under your name.`,
     errConnect: "We couldn't connect. Try again.",
     enter: 'Sign in',
+    demo: 'Try the demo',
+    demoName: 'Summoner',
   },
   home: {
     loading: 'Summoning your profile…',

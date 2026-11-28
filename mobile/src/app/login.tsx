@@ -121,6 +121,11 @@ export default function Login() {
     }
   }
 
+  async function onDemo() {
+    await save({ gameName: L.login.demoName, tagLine: 'DEMO', platform: initialPlatform, demo: true });
+    router.replace('/home');
+  }
+
   return (
     <TierBackground tier="UNRANKED">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -204,6 +209,7 @@ export default function Login() {
 
           <View style={styles.actions}>
             <GoldButton label={L.login.enter} onPress={onSubmit} loading={loading} />
+            <GoldButton label={L.login.demo} variant="ghost" onPress={onDemo} />
           </View>
 
           <LegalFooter />

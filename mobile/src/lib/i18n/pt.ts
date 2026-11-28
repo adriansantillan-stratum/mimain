@@ -7,6 +7,7 @@ export const pt: Dict = {
   common: {
     retry: 'Tentar de novo',
     changeAccount: 'Trocar de conta',
+    demoBadge: 'DEMO · dados fictícios',
     victory: 'Vitória',
     defeat: 'Derrota',
     remake: 'Remake',
@@ -109,13 +110,15 @@ export const pt: Dict = {
     serverHint: 'Se a Riot informar, detectamos seu servidor automaticamente.',
     errName: 'Digite o nome do seu Riot ID (entre 3 e 16 caracteres).',
     errTag: 'Digite sua tag: ela aparece no cliente do LoL, abaixo do seu nome.',
-    errNoApi: 'O servidor (proxy) com a chave da Riot ainda não está configurado.',
+    errNoApi: 'O servidor (proxy) com a chave da Riot ainda não está configurado. Enquanto isso, teste o modo demo.',
     notFoundDefaultTag: (riotId, tag) =>
       `Não encontramos “${riotId}”. Se sua tag não for ${tag}, digite-a no campo # (ela aparece no cliente do LoL, abaixo do seu nome).`,
     notFound: (riotId) =>
       `Não encontramos “${riotId}”. Confira o nome e a tag no cliente do LoL, abaixo do seu nome.`,
     errConnect: 'Não conseguimos conectar. Tente de novo.',
     enter: 'Entrar',
+    demo: 'Ver demo',
+    demoName: 'Invocador',
   },
   home: {
     loading: 'Invocando seu perfil…',

@@ -8,6 +8,7 @@ export const es = {
   common: {
     retry: 'Reintentar',
     changeAccount: 'Cambiar cuenta',
+    demoBadge: 'DEMO · datos ficticios',
     victory: 'Victoria',
     defeat: 'Derrota',
     remake: 'Remake',
@@ -121,13 +122,15 @@ export const es = {
     errName: 'Escribe tu nombre de Riot ID (entre 3 y 16 caracteres).',
     errTag: 'Escribe tu tag: lo ves en el cliente de LoL, debajo de tu nombre.',
     errNoApi:
-      'Aún no está configurado el servidor (proxy) con la clave de Riot.',
+      'Aún no está configurado el servidor (proxy) con la clave de Riot. Mientras tanto, prueba el modo demo.',
     notFoundDefaultTag: (riotId: string, tag: string) =>
       `No encontramos «${riotId}». Si tu tag no es ${tag}, escríbelo en el campo # (lo ves en el cliente de LoL, debajo de tu nombre).`,
     notFound: (riotId: string) =>
       `No encontramos «${riotId}». Revisa el nombre y el tag en el cliente de LoL, debajo de tu nombre.`,
     errConnect: 'No pudimos conectar. Intenta de nuevo.',
     enter: 'Entrar',
+    demo: 'Ver demo',
+    demoName: 'Invocador',
   },
   home: {
     loading: 'Invocando tu perfil…',
