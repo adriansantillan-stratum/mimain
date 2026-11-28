@@ -372,9 +372,12 @@ function headersFile() {
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Frame-Options: DENY
+  # no-transform: que Cloudflare no inserte scripts en las páginas (por ejemplo, el de Web Analytics).
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 # Las páginas piden cada archivo con ?v= según su contenido, así que se puede guardar mucho tiempo.
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 `;
 }

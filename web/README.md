@@ -33,21 +33,23 @@ node proxy/node_modules/wrangler/bin/wrangler.js pages dev web/dist --port 8788
 
 ## Publicar
 
-1. **Datos de quien publica.** Copia `site.example.json` como `site.local.json` y completa:
-   - `domain`: la dirección de la web, por ejemplo un subdominio de un dominio tuyo.
-   - `operator`: nombre de quien responde por MiMain.
-   - `contactEmail`: un correo creado para MiMain, no uno personal, porque se verá en la web.
-   - `playStoreUrl`: déjalo vacío hasta que la app esté en Google Play.
-2. **Generar:** `node build.mjs`.
-3. **Subir a Cloudflare Pages** (la primera vez se crea el proyecto):
+La web está en **https://mimain.stratumlabs.pe**. Cloudflare unió Pages a Workers, así que se publica como un Worker con archivos estáticos (`wrangler.jsonc`, Worker `mimain`), en el plan gratuito. Las visitas a archivos estáticos no se cobran.
+
+1. **Datos de quien publica.** `site.local.json` (copia de `site.example.json`) tiene:
+   - `domain`: la dirección de la web.
+   - `operator`: quién responde por MiMain.
+   - `contactEmail`: el correo público de contacto.
+   - `playStoreUrl`: vacío hasta que la app esté en Google Play; al llenarlo, el botón «Pronto en Google Play» pasa a ser «Descargar».
+2. **Generar y subir**, desde `web/`:
 
    ```powershell
-   cd proxy
-   npx wrangler pages project create mimain-web --production-branch main
-   npx wrangler pages deploy ../web/dist --project-name mimain-web
+   node build.mjs
+   node ../proxy/node_modules/wrangler/bin/wrangler.js deploy
    ```
 
-4. **Dominio:** en Cloudflare, *Workers & Pages → mimain-web → Custom domains*, agrega el subdominio.
-5. **Verificación de Riot:** al enviar la solicitud de clave de producción, Riot te da un texto. Guárdalo solo en `web/riot.txt` (sin espacios ni saltos de línea extra), vuelve a generar y subir la web, y comprueba que se ve en `https://tu-dominio/riot.txt`. Cuando Riot verifique el dominio, borra `riot.txt` y vuelve a subir la web.
+   Así se suben solo los archivos que cambiaron. El dominio y la desactivación de la dirección `*.workers.dev` están en `wrangler.jsonc`.
+3. **Verificación de Riot:** al enviar la solicitud de clave de producción, Riot te da un texto. Guárdalo solo en `web/riot.txt` (sin espacios ni saltos de línea extra), vuelve a generar y subir la web, y comprueba que se ve en `https://mimain.stratumlabs.pe/riot.txt`. Cuando Riot verifique el dominio, borra `riot.txt` y vuelve a subir la web.
+
+Las páginas llevan `Cache-Control: no-transform`. Sin esa cabecera, Cloudflare insertaría su script de Web Analytics, que está activado para todo `stratumlabs.pe`, y la web dejaría de cumplir lo que dice su política de privacidad.
 
 Los textos legales son una base escrita en lenguaje simple a partir de lo que la app hace de verdad. Antes de publicar, conviene que los revise un abogado. Si la app empieza a usar otros datos (por ejemplo, con el inicio de sesión de Riot), hay que actualizar la política y la fecha `updated`.
