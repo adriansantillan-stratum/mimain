@@ -153,6 +153,7 @@ export default {
             '<strong>Dados públicos do jogo</strong> dessa conta: nível de invocador, elo, maestria de campeões e histórico de partidas. O app os pede à API da Riot ao ser aberto ou atualizado e os mantém na memória do celular enquanto você o usa.',
             '<strong>O progresso da Clona:</strong> nível, experiência, ânimo e quais partidas ela já contou. É calculado e salvo só no seu celular.',
             '<strong>Um identificador aleatório de instalação:</strong> 32 caracteres sorteados que o app cria na primeira vez que é aberto. Não vem da sua conta nem do seu celular e não permite saber quem você é. Serve só para dividir o limite de consultas do servidor entre as instalações.',
+            '<strong>Se você entrar com sua conta Riot</strong> (quando a Riot liberar isso para o MiMain): você faz login na página da Riot, não no MiMain, e a Riot pede sua permissão. O servidor do MiMain recebe um acesso temporário, usa-o uma única vez para saber seu Riot ID, seu PUUID e seu servidor, e o descarta sem guardar. O MiMain nunca vê sua senha. No seu celular, a conta fica marcada como verificada.',
             '<strong>O idioma e o país do seu celular.</strong> São lidos no próprio celular para escolher o idioma do app e seu servidor padrão. Não são enviados a lugar nenhum.',
           ],
           'O que você escolhe em “Como você está se sentindo agora?” (verde, amarelo ou vermelho) não é enviado a nenhum servidor. A Clona só anota se você cumpriu a pausa ou o descanso, para dar experiência, e isso também fica no seu celular.',

@@ -12,6 +12,22 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["proxy/node_modules/wrangler/bin/wrangler.js", "pages", "dev", "web/dist", "--port", "8788"],
       "port": 8788
+    },
+    {
+      "name": "riot-mock",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["proxy/test/mock-riot.mjs"],
+      "port": 8790
+    },
+    {
+      "name": "proxy-rso-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "proxy/node_modules/wrangler/bin/wrangler.js", "dev", "--config", "proxy/wrangler.jsonc", "--port", "8787",
+        "--var", "RSO_CLIENT_ID:mimain-local", "--var", "RSO_CLIENT_SECRET:secreto-local",
+        "--var", "RSO_AUTH_URL:http://localhost:8790", "--var", "RSO_API_URL:http://localhost:8790"
+      ],
+      "port": 8787
     }
   ]
 }

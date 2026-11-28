@@ -6,6 +6,8 @@ export type SavedAccount = {
   tagLine: string;
   platform: string;
   puuid?: string;
+  /** Entró con su cuenta de Riot (RSO): Riot confirmó que la cuenta es suya. */
+  verified?: boolean;
 };
 
 const KEY = 'mimain.account';

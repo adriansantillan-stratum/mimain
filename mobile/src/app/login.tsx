@@ -20,6 +20,7 @@ import { errorCase, errorText, useI18n } from '@/lib/i18n';
 import { detectPlatform, lookupAccount } from '@/lib/profile';
 import { getPlatform, platformForRegion, PLATFORMS } from '@/lib/regions';
 import { ApiError, hasApi } from '@/lib/riot';
+import { rsoErrorText, signInWithRiot, useRsoEnabled } from '@/lib/rso';
 import { useAccountActions } from '@/lib/storage';
 import { Colors, Fonts } from '@/lib/theme';
 
@@ -45,6 +46,10 @@ export default function Login() {
   const [tagEdited, setTagEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // «Entrar con Riot» aparece solo cuando el proxy tiene las credenciales de RSO.
+  const rsoEnabled = useRsoEnabled();
+  const [riotLoading, setRiotLoading] = useState(false);
+  const [riotError, setRiotError] = useState<string | null>(null);
 
   function choosePlatform(id: string) {
     setPlatform(id);
@@ -73,6 +78,18 @@ export default function Login() {
     setTagLine(tag);
     // Si lo borra por completo, vuelve a seguir al servidor.
     setTagEdited(tag.length > 0);
+  }
+
+  async function onRiot() {
+    setRiotError(null);
+    setRiotLoading(true);
+    try {
+      await signInWithRiot({ fallbackPlatform: platform, save });
+    } catch (e) {
+      setRiotError(rsoErrorText(e, L));
+    } finally {
+      setRiotLoading(false);
+    }
   }
 
   async function onSubmit() {
@@ -134,6 +151,23 @@ export default function Login() {
             <View style={styles.byeBox}>
               <Text style={styles.byeTitle}>{L.login.byeTitle}</Text>
               <Text style={styles.byeText}>{L.login.byeText}</Text>
+            </View>
+          ) : null}
+
+          {rsoEnabled ? (
+            <View style={styles.riotBox}>
+              <GoldButton label={L.login.riot.button} onPress={onRiot} loading={riotLoading} />
+              <Text style={styles.riotHint}>{L.login.riot.hint}</Text>
+              {riotError ? (
+                <Text style={styles.error} accessibilityRole="alert">
+                  {riotError}
+                </Text>
+              ) : null}
+              <View style={styles.orRow}>
+                <View style={styles.orLine} />
+                <Text style={styles.orText}>{L.login.riot.or}</Text>
+                <View style={styles.orLine} />
+              </View>
             </View>
           ) : null}
 
@@ -203,7 +237,12 @@ export default function Login() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={styles.actions}>
-            <GoldButton label={L.login.enter} onPress={onSubmit} loading={loading} />
+            <GoldButton
+              label={L.login.enter}
+              onPress={onSubmit}
+              loading={loading}
+              variant={rsoEnabled ? 'ghost' : 'gold'}
+            />
           </View>
 
           <LegalFooter />
@@ -258,6 +297,11 @@ const styles = StyleSheet.create({
   hint: { color: Colors.textMuted, fontSize: 12 },
   error: { color: Colors.loss, fontSize: 14, lineHeight: 20, marginTop: 6 },
   actions: { gap: 10, marginTop: 18 },
+  riotBox: { gap: 10, marginBottom: 6 },
+  riotHint: { color: Colors.textDim, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  orLine: { flex: 1, height: 1, backgroundColor: Colors.panelBorder },
+  orText: { color: Colors.textMuted, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase' },
   byeBox: {
     borderWidth: 1,
     borderColor: Colors.hextech,

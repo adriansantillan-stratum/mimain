@@ -33,9 +33,37 @@ Nunca al revés: si `develop` se fusiona en `main`, el demo entra a `main`.
 ## Cómo funciona la clave de Riot
 
 - La clave se guarda como **secreto del Worker** (`wrangler secret put RIOT_API_KEY`). No está en el código ni en la app.
-- El proxy solo deja pasar los endpoints que usa la app (lista blanca), solo acepta `GET` y guarda en caché las respuestas en el borde de Cloudflare.
+- El proxy solo deja pasar los endpoints que usa la app (lista blanca), solo acepta `GET` (salvo `POST /rso/redeem`, ver abajo) y guarda en caché las respuestas en el borde de Cloudflare.
 - Limita las consultas por instalación de la app y por IP (Rate Limiting de Workers, configurado en `proxy/wrangler.jsonc`), para que nadie agote la cuota de la clave. La app envía un identificador aleatorio de instalación que no se relaciona con la cuenta de Riot.
 - La app solo conoce la URL del proxy, que se configura en `mobile/.env` (no se sube al repositorio).
+
+## Entrar con Riot (RSO)
+
+El botón «Entrar con tu cuenta de Riot» ya está en la app, pero solo aparece cuando el proxy tiene las credenciales de RSO. Riot solo las da a apps con clave de producción aprobada: al aprobarla, envía una invitación para pedir el cliente RSO.
+
+**Cómo funciona.** El secreto vive solo en el proxy (`proxy/src/rso.ts`):
+
+1. La app crea al azar un *verifier* y manda solo su SHA-256 a `/rso/start`.
+2. El proxy lleva a la página de Riot. Allí la persona inicia sesión y da permiso (*scopes* `openid` y `cpid`).
+3. Riot vuelve a `/rso/callback`. El proxy canjea el código, consulta el Riot ID, el PUUID y el servidor, y descarta el token sin guardarlo.
+4. El proxy vuelve a la app (`mimain://rso`) con un paquete cifrado que solo se abre con el *verifier* (`POST /rso/redeem`). Si otra app atrapara ese enlace, no podría usarlo.
+
+No hace falta base de datos, y el teléfono no guarda tokens de Riot.
+
+**Activarlo cuando Riot dé el cliente:**
+
+1. En la solicitud de RSO, registra como *redirect URI* `https://<tu-proxy>/rso/callback`.
+2. Carga el ID y el secreto, y vuelve a publicar el proxy:
+
+   ```powershell
+   cd proxy
+   npm run set-rso    # pega el client ID y luego el secreto
+   npm run deploy
+   ```
+
+3. La app muestra el botón sola: no hace falta publicar otra versión. `…/health` responde `rsoConfigured: true`.
+
+**Probarlo sin Riot:** `npm test` en `proxy/` prueba la firma y el cifrado. Para el flujo completo hay un Riot simulado (`proxy/test/mock-riot.mjs`). En `.claude/launch.json` están `riot-mock` y `proxy-rso-local`, este último con `wrangler dev` y credenciales de prueba. Para que la app web use ese proxy local, crea `mobile/.env.local` con `EXPO_PUBLIC_API_URL=http://localhost:8787` y bórralo al terminar.
 
 ## Puesta en marcha
 

@@ -153,6 +153,7 @@ export default {
             '<strong>Public game data</strong> for that account: summoner level, rank, champion mastery and match history. The app requests it from the Riot API when you open or refresh it, and keeps it in your phone’s memory while you use it.',
             '<strong>Clona’s progress:</strong> level, experience, mood and which matches she has already counted. It is calculated and stored only on your phone.',
             '<strong>A random installation ID:</strong> 32 random characters the app creates the first time it opens. It is not derived from your account or your phone, and it cannot tell who you are. It is used only to share the server’s request limit among installations.',
+            '<strong>If you sign in with your Riot account</strong> (once Riot enables it for MiMain): you sign in on Riot’s page, not in MiMain, and Riot asks for your permission. The MiMain server receives temporary access, uses it once to learn your Riot ID, PUUID and server, and discards it without storing it. MiMain never sees your password. On your phone, the account is marked as verified.',
             '<strong>Your phone’s language and country.</strong> They are read on the phone itself to pick the app’s language and your default server. They are not sent anywhere.',
           ],
           'What you pick in “How do you feel right now?” (green, yellow or red) is not sent to any server. Clona only notes whether you kept the break or the rest, to give you experience, and that also stays on your phone.',
