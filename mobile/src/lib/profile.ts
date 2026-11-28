@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { summarizeMatch, type MatchSummary, type Profile, type RankInfo } from './analysis';
 import { buildDemoProfile } from './demo';
+import { isTransient } from './http';
 import { getPlatform, PLATFORMS } from './regions';
 import {
   ApiError,
@@ -99,6 +100,7 @@ export async function fetchProfile(saved: SavedAccount): Promise<Profile> {
   ]);
 
   let firstError: unknown;
+  let failedMatches = 0;
   const matches = await mapLimit(ids, 4, async (id) => {
     if (matchCache.has(id)) return matchCache.get(id) ?? null;
     try {
@@ -108,6 +110,7 @@ export async function fetchProfile(saved: SavedAccount): Promise<Profile> {
       return summary;
     } catch (e) {
       firstError ??= e;
+      failedMatches++;
       return null;
     }
   });
@@ -128,6 +131,8 @@ export async function fetchProfile(saved: SavedAccount): Promise<Profile> {
       ? { championId: top.championId, level: top.championLevel, points: top.championPoints }
       : undefined,
     matches: valid.sort((a, b) => b.endedAt - a.endedAt),
+    failedMatches,
+    requestedMatches: ids.length,
   };
 }
 
@@ -140,7 +145,7 @@ export function useProfile(saved: SavedAccount | null | undefined) {
         : fetchProfile(saved!),
     enabled: !!saved,
     staleTime: 2 * 60 * 1000,
-    retry: (count, err) =>
-      !(err instanceof ApiError && [0, 400, 401, 403, 404, 429, 500].includes(err.status)) && count < 2,
+    // Solo reintenta lo pasajero (sin conexión, tiempo agotado, 5xx); nunca un 4xx.
+    retry: (count, err) => isTransient(err) && count < 2,
   });
 }

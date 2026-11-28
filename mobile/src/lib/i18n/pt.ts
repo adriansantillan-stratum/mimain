@@ -31,16 +31,69 @@ export const pt: Dict = {
     hoursMinutes: (h, m) => `${h} h ${m} min`,
   },
   errors: {
-    notFound: 'Não encontramos essa conta ou dado neste servidor.',
-    tooMany: (seconds) => `Muitas consultas seguidas. Tente de novo em ${seconds ?? 'alguns'} segundos.`,
-    badKey: 'A chave da Riot do servidor é inválida ou expirou (as chaves de desenvolvimento duram 24 h).',
-    noKey: 'O servidor não tem a chave da Riot configurada.',
-    riotDown: 'A Riot não está respondendo agora. Tente mais tarde.',
-    status: (status) => `Erro ${status}.`,
-    noServer: 'Não há um servidor configurado. Use o modo demo.',
-    offline: 'Sem conexão. Verifique sua internet.',
-    unexpected: 'Ocorreu um problema inesperado. Tente de novo.',
     loadProfile: 'Não conseguimos carregar seu perfil',
+    loadChampions: 'Não conseguimos carregar os campeões',
+    code: (code) => `Código: ${code}`,
+    offline: { title: 'Sem conexão', message: 'Verifique sua internet (Wi-Fi ou dados móveis) e tente de novo.' },
+    timeout: {
+      title: 'A conexão demorou demais',
+      message: 'Sua internet está lenta ou o servidor demorou para responder. Tente de novo.',
+    },
+    noServer: { title: 'Servidor não configurado', message: 'Esta versão do app não tem o servidor do MiMain configurado.' },
+    redirect: {
+      title: 'Resposta inesperada',
+      message: 'O servidor respondeu com um redirecionamento (3xx) que o app não esperava. Tente mais tarde.',
+    },
+    badRequest: {
+      title: 'Consulta inválida',
+      message: 'A Riot não entendeu a consulta. Verifique se o Riot ID não tem caracteres estranhos.',
+    },
+    badKey: {
+      title: 'Serviço pausado',
+      message: 'A chave da Riot do servidor do MiMain é inválida ou expirou. Ela precisa ser renovada; tente mais tarde.',
+    },
+    notFound: { title: 'Não encontrado', message: 'Não encontramos essa conta ou os dados dela neste servidor.' },
+    outdated: {
+      title: 'Atualize o app',
+      message: 'Esta versão pede dados que o servidor não permite mais. Instale a versão mais recente.',
+    },
+    tooManyDevice: {
+      title: 'Muitas consultas',
+      message: (seconds) =>
+        `Você fez muitas consultas seguidas deste celular ou da sua rede. Espere ${seconds} segundos e tente de novo.`,
+    },
+    tooManyRiot: {
+      title: 'A Riot está sobrecarregada',
+      message: (seconds) =>
+        `A Riot está recebendo consultas demais do MiMain. Espere ${seconds} segundos e tente de novo.`,
+    },
+    client: { title: 'Consulta recusada', message: 'O servidor recusou a consulta. Se acontecer de novo, atualize o app.' },
+    noKey: { title: 'Servidor sem chave', message: 'O servidor do MiMain não tem a chave da Riot configurada.' },
+    riotError: {
+      title: 'Erro na Riot',
+      message: 'A Riot teve um erro interno. Costuma se resolver sozinho: tente em alguns minutos.',
+    },
+    unreachable: {
+      title: 'A Riot não está disponível',
+      message: 'O servidor do MiMain não conseguiu se comunicar com a Riot. Tente em alguns minutos.',
+    },
+    maintenance: {
+      title: 'Riot em manutenção',
+      message: 'Os servidores da Riot estão em manutenção ou sobrecarregados. Tente mais tarde.',
+    },
+    riotSlow: { title: 'A Riot demorou demais', message: 'A Riot não respondeu a tempo. Tente de novo.' },
+    server: { title: 'Erro do servidor', message: 'O servidor respondeu com um erro. Tente mais tarde.' },
+    staticData: {
+      title: 'Sem dados de campeões',
+      message: 'Não conseguimos baixar os dados de campeões da Riot (Data Dragon). Tente de novo.',
+    },
+    badResponse: { title: 'Dados incompletos', message: 'A resposta chegou vazia ou danificada. Tente de novo.' },
+    unexpected: { title: 'Algo deu errado', message: 'Ocorreu um problema inesperado. Tente de novo.' },
+  },
+  status: {
+    updated: (ago) => `Dados em dia · atualizado ${ago}`,
+    partial: (missing, total) => `Não conseguimos carregar ${missing} de ${total} partidas; mostramos as outras.`,
+    stale: (title) => `Não conseguimos atualizar (${title}). Mostramos os últimos dados.`,
   },
   login: {
     tagline: 'Seu campeão, seu elo e seu histórico num relance.',

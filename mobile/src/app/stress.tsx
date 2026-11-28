@@ -97,7 +97,7 @@ export default function Stress() {
   const [selected, setSelected] = useState<StressLevel | null>(null);
 
   if (saved === null) return <Redirect href="/login" />;
-  if (profileQuery.isError) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
+  if (profileQuery.isError && !profileQuery.data) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
   if (!profileQuery.data) return <LoadingState label={S.loading} />;
 
   const stats = currentSession(profileQuery.data.matches);

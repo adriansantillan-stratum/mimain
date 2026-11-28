@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoldButton } from '@/components/GoldButton';
 import { LegalFooter } from '@/components/LegalFooter';
 import { TierBackground } from '@/components/TierBackground';
-import { errorText, useI18n } from '@/lib/i18n';
+import { errorCase, errorText, useI18n } from '@/lib/i18n';
 import { detectPlatform, lookupAccount } from '@/lib/profile';
 import { getPlatform, platformForRegion, PLATFORMS } from '@/lib/regions';
 import { ApiError, hasApi } from '@/lib/riot';
@@ -104,7 +104,8 @@ export default function Login() {
       });
       router.replace('/home');
     } catch (e) {
-      const notFound = e instanceof ApiError && e.status === 404;
+      // Un 404 de Riot es «no existe esa cuenta»; cualquier otro caso tiene su propio mensaje.
+      const notFound = errorCase(e) === 'notFound';
       const riotId = `${parsed.gameName}#${parsed.tagLine}`;
       setError(
         notFound && !tagEdited

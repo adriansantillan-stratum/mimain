@@ -88,7 +88,7 @@ export default function PetScreen() {
   const [preview, setPreview] = useState<number | null>(null);
 
   if (saved === null) return <Redirect href="/login" />;
-  if (profileQuery.isError) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
+  if (profileQuery.isError && !profileQuery.data) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
   if (!profileQuery.data || !petQuery.data) return <LoadingState label={L.pet.loading} />;
 
   const profile = profileQuery.data;

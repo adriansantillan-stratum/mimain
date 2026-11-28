@@ -32,18 +32,79 @@ export const es = {
     hours: (h: number) => `${h} h`,
     hoursMinutes: (h: number, m: number) => `${h} h ${m} min`,
   },
+  /** Un título y un mensaje por cada caso de error (ver `errorCase` en i18n/index.tsx). */
   errors: {
-    notFound: 'No encontramos esa cuenta o dato en este servidor.',
-    tooMany: (seconds?: number) =>
-      `Demasiadas consultas seguidas. Intenta de nuevo en ${seconds ?? 'unos'} segundos.`,
-    badKey: 'La clave de Riot del servidor no es válida o caducó (las claves de desarrollo duran 24 h).',
-    noKey: 'El servidor no tiene configurada la clave de Riot.',
-    riotDown: 'Riot no responde en este momento. Intenta más tarde.',
-    status: (status: number) => `Error ${status}.`,
-    noServer: 'No hay un servidor configurado. Usa el modo demo.',
-    offline: 'Sin conexión. Revisa tu internet.',
-    unexpected: 'Ocurrió un problema inesperado. Intenta de nuevo.',
     loadProfile: 'No pudimos cargar tu perfil',
+    loadChampions: 'No pudimos cargar los campeones',
+    code: (code: string) => `Código: ${code}`,
+    offline: { title: 'Sin conexión', message: 'Revisa tu internet (wifi o datos móviles) e intenta de nuevo.' },
+    timeout: {
+      title: 'La conexión tardó demasiado',
+      message: 'Tu internet está lento o el servidor tardó en responder. Intenta de nuevo.',
+    },
+    noServer: {
+      title: 'Servidor no configurado',
+      message: 'Esta versión de la app no tiene configurado el servidor de MiMain.',
+    },
+    redirect: {
+      title: 'Respuesta inesperada',
+      message: 'El servidor respondió con una redirección (3xx) que la app no esperaba. Intenta más tarde.',
+    },
+    badRequest: {
+      title: 'Consulta no válida',
+      message: 'Riot no entendió la consulta. Revisa que el Riot ID no tenga caracteres extraños.',
+    },
+    badKey: {
+      title: 'Servicio pausado',
+      message: 'La clave de Riot del servidor de MiMain no es válida o caducó. Hay que renovarla; intenta más tarde.',
+    },
+    notFound: { title: 'No encontrado', message: 'No encontramos esa cuenta o sus datos en este servidor.' },
+    outdated: {
+      title: 'Actualiza la app',
+      message: 'Esta versión pide datos que el servidor ya no permite. Instala la versión más reciente.',
+    },
+    tooManyDevice: {
+      title: 'Demasiadas consultas',
+      message: (seconds: number) =>
+        `Hiciste muchas consultas seguidas desde este teléfono o tu red. Espera ${seconds} segundos y vuelve a intentar.`,
+    },
+    tooManyRiot: {
+      title: 'Riot está saturado',
+      message: (seconds: number) =>
+        `Riot está recibiendo demasiadas consultas de MiMain. Espera ${seconds} segundos y vuelve a intentar.`,
+    },
+    client: {
+      title: 'Consulta rechazada',
+      message: 'El servidor rechazó la consulta. Si vuelve a pasar, actualiza la app.',
+    },
+    noKey: { title: 'Servidor sin clave', message: 'El servidor de MiMain no tiene configurada la clave de Riot.' },
+    riotError: {
+      title: 'Error en Riot',
+      message: 'Riot tuvo un error interno. Suele resolverse solo: intenta en unos minutos.',
+    },
+    unreachable: {
+      title: 'Riot no está disponible',
+      message: 'El servidor de MiMain no logró comunicarse con Riot. Intenta en unos minutos.',
+    },
+    maintenance: {
+      title: 'Riot en mantenimiento',
+      message: 'Los servidores de Riot están en mantenimiento o saturados. Intenta más tarde.',
+    },
+    riotSlow: { title: 'Riot tardó demasiado', message: 'Riot no respondió a tiempo. Intenta de nuevo.' },
+    server: { title: 'Error del servidor', message: 'El servidor respondió con un error. Intenta más tarde.' },
+    staticData: {
+      title: 'Sin datos de campeones',
+      message: 'No pudimos descargar los datos de campeones de Riot (Data Dragon). Intenta de nuevo.',
+    },
+    badResponse: { title: 'Datos incompletos', message: 'La respuesta llegó vacía o dañada. Intenta de nuevo.' },
+    unexpected: { title: 'Algo salió mal', message: 'Ocurrió un problema inesperado. Intenta de nuevo.' },
+  },
+  /** Estado de los datos cuando la carga salió bien (o casi). */
+  status: {
+    updated: (ago: string) => `Datos al día · actualizado ${ago}`,
+    partial: (missing: number, total: number) =>
+      `No pudimos cargar ${missing} de ${total} partidas; te mostramos las demás.`,
+    stale: (title: string) => `No pudimos actualizar (${title}). Te mostramos los últimos datos.`,
   },
   login: {
     tagline: 'Tu campeón, tu rango y tu historial de un vistazo.',

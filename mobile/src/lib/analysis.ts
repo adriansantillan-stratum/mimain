@@ -41,6 +41,10 @@ export type Profile = {
   flex?: RankInfo;
   topMastery?: { championId: number; level: number; points: number };
   matches: MatchSummary[];
+  /** Partidas que Riot no devolvió en esta carga (se muestran las demás). */
+  failedMatches?: number;
+  /** Cuántas partidas se pidieron. */
+  requestedMatches?: number;
   demo?: boolean;
 };
 

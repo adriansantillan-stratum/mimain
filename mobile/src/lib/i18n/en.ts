@@ -30,16 +30,65 @@ export const en: Dict = {
     hoursMinutes: (h, m) => `${h} h ${m} min`,
   },
   errors: {
-    notFound: "We couldn't find that account or data on this server.",
-    tooMany: (seconds) => `Too many requests in a row. Try again in ${seconds ?? 'a few'} seconds.`,
-    badKey: "The server's Riot key is invalid or expired (development keys last 24 h).",
-    noKey: "The server doesn't have a Riot key set up.",
-    riotDown: "Riot isn't responding right now. Try again later.",
-    status: (status) => `Error ${status}.`,
-    noServer: 'No server is set up. Use demo mode.',
-    offline: 'No connection. Check your internet.',
-    unexpected: 'Something unexpected went wrong. Try again.',
     loadProfile: "We couldn't load your profile",
+    loadChampions: "We couldn't load the champions",
+    code: (code) => `Code: ${code}`,
+    offline: { title: 'No connection', message: 'Check your internet (Wi-Fi or mobile data) and try again.' },
+    timeout: { title: 'The connection took too long', message: 'Your internet is slow or the server took too long to reply. Try again.' },
+    noServer: { title: 'No server set up', message: "This version of the app doesn't have the MiMain server set up." },
+    redirect: {
+      title: 'Unexpected response',
+      message: "The server replied with a redirect (3xx) the app didn't expect. Try again later.",
+    },
+    badRequest: {
+      title: 'Invalid request',
+      message: "Riot didn't understand the request. Check that the Riot ID has no unusual characters.",
+    },
+    badKey: {
+      title: 'Service paused',
+      message: "The MiMain server's Riot key is invalid or expired. It needs to be renewed; try again later.",
+    },
+    notFound: { title: 'Not found', message: "We couldn't find that account or its data on this server." },
+    outdated: {
+      title: 'Update the app',
+      message: 'This version asks for data the server no longer allows. Install the latest version.',
+    },
+    tooManyDevice: {
+      title: 'Too many requests',
+      message: (seconds) =>
+        `You made many requests in a row from this phone or network. Wait ${seconds} seconds and try again.`,
+    },
+    tooManyRiot: {
+      title: 'Riot is overloaded',
+      message: (seconds) => `Riot is getting too many requests from MiMain. Wait ${seconds} seconds and try again.`,
+    },
+    client: { title: 'Request rejected', message: 'The server rejected the request. If it happens again, update the app.' },
+    noKey: { title: 'Server has no key', message: "The MiMain server doesn't have a Riot key set up." },
+    riotError: {
+      title: 'Riot error',
+      message: 'Riot had an internal error. It usually clears up on its own: try again in a few minutes.',
+    },
+    unreachable: {
+      title: 'Riot is unavailable',
+      message: "The MiMain server couldn't reach Riot. Try again in a few minutes.",
+    },
+    maintenance: {
+      title: 'Riot maintenance',
+      message: "Riot's servers are under maintenance or overloaded. Try again later.",
+    },
+    riotSlow: { title: 'Riot took too long', message: "Riot didn't reply in time. Try again." },
+    server: { title: 'Server error', message: 'The server replied with an error. Try again later.' },
+    staticData: {
+      title: 'No champion data',
+      message: "We couldn't download Riot's champion data (Data Dragon). Try again.",
+    },
+    badResponse: { title: 'Incomplete data', message: 'The response arrived empty or damaged. Try again.' },
+    unexpected: { title: 'Something went wrong', message: 'Something unexpected happened. Try again.' },
+  },
+  status: {
+    updated: (ago) => `Up to date · updated ${ago}`,
+    partial: (missing, total) => `We couldn't load ${missing} of ${total} games; showing the rest.`,
+    stale: (title) => `We couldn't refresh (${title}). Showing your latest data.`,
   },
   login: {
     tagline: 'Your champion, your rank and your match history at a glance.',

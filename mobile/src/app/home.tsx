@@ -8,7 +8,7 @@ import { GoldButton } from '@/components/GoldButton';
 import { LegalFooter } from '@/components/LegalFooter';
 import { PetCard } from '@/components/PetCard';
 import { RankBadge } from '@/components/RankBadge';
-import { ErrorState, LoadingState } from '@/components/StateViews';
+import { DataStatus, ErrorState, LoadingState } from '@/components/StateViews';
 import { TierBackground } from '@/components/TierBackground';
 import { pickMainChampion, winRate, type MainChampion } from '@/lib/analysis';
 import { championSplashArt, profileIcon, useStaticData } from '@/lib/ddragon';
@@ -44,11 +44,19 @@ export default function Home() {
   }
 
   if (saved === null) return <Redirect href="/login" />;
-  if (profileQuery.isError) {
-    return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} onChangeAccount={changeAccount} />;
+  // Si falla una actualización pero ya hay datos, se siguen mostrando (con un aviso arriba).
+  if (profileQuery.isError && !profileQuery.data) {
+    return (
+      <ErrorState
+        error={profileQuery.error}
+        context={L.errors.loadProfile}
+        onRetry={() => profileQuery.refetch()}
+        onChangeAccount={changeAccount}
+      />
+    );
   }
-  if (staticQuery.isError) {
-    return <ErrorState error={staticQuery.error} onRetry={() => staticQuery.refetch()} />;
+  if (staticQuery.isError && !staticQuery.data) {
+    return <ErrorState error={staticQuery.error} context={L.errors.loadChampions} onRetry={() => staticQuery.refetch()} />;
   }
   if (!profileQuery.data || !staticQuery.data) return <LoadingState label={L.home.loading} />;
 
@@ -87,7 +95,16 @@ export default function Home() {
           </Pressable>
         </View>
 
-        {profile.demo ? <Text style={styles.demo}>{L.common.demoBadge}</Text> : null}
+        {profile.demo ? (
+          <Text style={styles.demo}>{L.common.demoBadge}</Text>
+        ) : (
+          <DataStatus
+            updatedAt={profileQuery.dataUpdatedAt}
+            refreshError={profileQuery.isRefetchError ? profileQuery.error : undefined}
+            failed={profile.failedMatches}
+            total={profile.requestedMatches}
+          />
+        )}
 
         <Text style={styles.section}>{L.home.mainTitle}</Text>
         {champion && lines ? (

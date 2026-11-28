@@ -8,7 +8,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { Platform } from 'react-native';
 
 import type { StressReason } from '../analysis';
-import { ApiError } from '../riot';
+import { ApiError, errorCase, type ErrorCase } from '../http';
 import { en } from './en';
 import { es, type Dict } from './es';
 import { pt } from './pt';
@@ -71,24 +71,23 @@ export const useStrings = () => useContext(I18nContext).L;
 
 /* ---------- Textos que dependen de datos ---------- */
 
-export function errorText(error: unknown, L: Dict): string {
-  if (!(error instanceof ApiError)) return L.errors.unexpected;
-  if (error.kind === 'noServer') return L.errors.noServer;
-  if (error.kind === 'offline') return L.errors.offline;
-  switch (error.status) {
-    case 404:
-      return L.errors.notFound;
-    case 429:
-      return L.errors.tooMany(error.retryAfter);
-    case 401:
-    case 403:
-      return L.errors.badKey;
-    case 500:
-      return L.errors.noKey;
-    default:
-      return error.status >= 500 ? L.errors.riotDown : L.errors.status(error.status);
-  }
+export { errorCase, type ErrorCase };
+
+export type ErrorInfo = { case: ErrorCase; title: string; message: string; code?: string };
+
+/** Título, mensaje y código (si hubo respuesta HTTP) para mostrarle al jugador. */
+export function errorInfo(error: unknown, L: Dict): ErrorInfo {
+  const which = errorCase(error);
+  const api = error instanceof ApiError ? error : undefined;
+  const code = api && api.status > 0 ? L.errors.code(`HTTP ${api.status}`) : undefined;
+  const seconds = api?.retryAfter ?? 60;
+  const copy = L.errors[which];
+  const message = typeof copy.message === 'function' ? copy.message(seconds) : copy.message;
+  return { case: which, title: copy.title, message, code };
 }
+
+/** Solo el mensaje (para errores en línea, como en el login). */
+export const errorText = (error: unknown, L: Dict) => errorInfo(error, L).message;
 
 export function reasonText(r: StressReason, L: Dict): string {
   switch (r.kind) {

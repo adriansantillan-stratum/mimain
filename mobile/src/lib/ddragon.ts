@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { ApiError, getJson, isTransient } from './http';
 import { useI18n } from './i18n';
 
 /**
@@ -13,11 +14,16 @@ export type StaticData = { version: string; champions: Record<number, ChampionIn
 
 /** `locale`: idioma de Data Dragon según el teléfono (es_MX, en_US, pt_BR…). */
 async function fetchStaticData(locale: string): Promise<StaticData> {
-  const versions: string[] = await (await fetch(`${DD}/api/versions.json`)).json();
+  const versions = await getJson<string[]>(`${DD}/api/versions.json`, { source: 'ddragon' });
   const version = versions[0];
-  const json = await (await fetch(`${DD}/cdn/${version}/data/${locale}/champion.json`)).json();
+  if (!version) throw new ApiError(200, 'badResponse', undefined, 'ddragon');
+  const json = await getJson<{ data?: Record<string, { key: string; id: string; name: string; title: string }> }>(
+    `${DD}/cdn/${version}/data/${locale}/champion.json`,
+    { source: 'ddragon' },
+  );
+  if (!json.data) throw new ApiError(200, 'badResponse', undefined, 'ddragon');
   const champions: Record<number, ChampionInfo> = {};
-  for (const c of Object.values(json.data) as { key: string; id: string; name: string; title: string }[]) {
+  for (const c of Object.values(json.data)) {
     champions[Number(c.key)] = { id: c.id, name: c.name, title: c.title };
   }
   return { version, champions };
@@ -30,6 +36,7 @@ export function useStaticData() {
     queryFn: () => fetchStaticData(ddragon),
     staleTime: 6 * 60 * 60 * 1000,
     gcTime: Infinity,
+    retry: (count, error) => isTransient(error) && count < 2,
   });
 }
 
