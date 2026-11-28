@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { summarizeMatch, type MatchSummary, type Profile, type RankInfo } from './analysis';
-import { buildDemoProfile } from './demo';
 import { isTransient } from './http';
 import { getPlatform, PLATFORMS } from './regions';
 import {
@@ -138,11 +137,8 @@ export async function fetchProfile(saved: SavedAccount): Promise<Profile> {
 
 export function useProfile(saved: SavedAccount | null | undefined) {
   return useQuery({
-    queryKey: ['profile', saved?.platform, saved?.gameName, saved?.tagLine, saved?.demo ?? false],
-    queryFn: () =>
-      saved!.demo
-        ? Promise.resolve(buildDemoProfile(Date.now(), saved!.gameName, saved!.platform))
-        : fetchProfile(saved!),
+    queryKey: ['profile', saved?.platform, saved?.gameName, saved?.tagLine],
+    queryFn: () => fetchProfile(saved!),
     enabled: !!saved,
     staleTime: 2 * 60 * 1000,
     // Solo reintenta lo pasajero (sin conexión, tiempo agotado, 5xx); nunca un 4xx.

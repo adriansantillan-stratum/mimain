@@ -59,7 +59,7 @@ copy .env.example .env   # y pon la URL de tu proxy en EXPO_PUBLIC_API_URL
 npx expo start
 ```
 
-Sin URL de proxy, la app funciona solo en **modo demo**.
+Sin URL de proxy, la app no puede cargar datos de Riot. Para probarla sin cuenta, usa la rama `develop`, que trae el **modo demo**.
 
 **Comprobaciones**
 

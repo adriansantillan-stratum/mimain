@@ -45,7 +45,6 @@ export type Profile = {
   failedMatches?: number;
   /** Cuántas partidas se pidieron. */
   requestedMatches?: number;
-  demo?: boolean;
 };
 
 export function summarizeMatch(match: MatchDto, puuid: string): MatchSummary | null {

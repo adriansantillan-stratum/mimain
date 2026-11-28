@@ -6,7 +6,6 @@ export type SavedAccount = {
   tagLine: string;
   platform: string;
   puuid?: string;
-  demo?: boolean;
 };
 
 const KEY = 'mimain.account';
@@ -14,7 +13,14 @@ const KEY = 'mimain.account';
 async function loadAccount(): Promise<SavedAccount | null> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as SavedAccount) : null;
+    if (!raw) return null;
+    const account = JSON.parse(raw) as SavedAccount & { demo?: boolean };
+    // Una cuenta demo guardada por la versión de pruebas (rama develop) no sirve aquí.
+    if (account.demo) {
+      await AsyncStorage.removeItem(KEY);
+      return null;
+    }
+    return account;
   } catch {
     return null;
   }

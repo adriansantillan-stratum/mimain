@@ -110,7 +110,6 @@ export default function PetScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-      {profile.demo ? <Text style={styles.demo}>{L.common.demoBadge}</Text> : null}
 
       <View style={styles.habitat}>
         <PetArt stage={stage} mood={mood.key} aura={aura} emblem={emblem} renown={renown} size={240} moves interactive />
@@ -281,18 +280,6 @@ export default function PetScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  demo: {
-    alignSelf: 'center',
-    color: Colors.bg,
-    backgroundColor: Colors.gold,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
   habitat: {
     alignSelf: 'center',
     width: 272,
