@@ -88,7 +88,10 @@ export default function Home() {
               {profile.gameName}
               <Text style={styles.tag}>#{profile.tagLine}</Text>
             </Text>
-            <Text style={styles.meta}>{L.home.meta(profile.level, getPlatform(profile.platform).label)}</Text>
+            <Text style={styles.meta}>
+              {L.home.meta(profile.level, getPlatform(profile.platform).label)}
+              {saved?.verified ? <Text style={styles.verified}>{` · ✓ ${L.home.verified}`}</Text> : null}
+            </Text>
           </View>
           <Pressable onPress={changeAccount} accessibilityRole="button" accessibilityLabel={L.common.changeAccount} hitSlop={10}>
             <Text style={styles.link}>{L.home.change}</Text>
@@ -141,6 +144,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: Fonts.display, fontSize: 18, color: Colors.goldLight },
   tag: { fontFamily: undefined, fontSize: 14, color: Colors.textDim },
   meta: { color: Colors.textDim, fontSize: 12.5, marginTop: 2 },
+  verified: { color: Colors.hextech },
   link: { color: Colors.gold, fontSize: 13, textDecorationLine: 'underline' },
   demo: {
     alignSelf: 'center',

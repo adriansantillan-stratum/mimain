@@ -57,14 +57,34 @@ function classify(body: string, requested: ErrorSource): { source: ErrorSource; 
 /** GET que devuelve JSON o lanza un `ApiError` con el caso exacto. */
 export async function getJson<T>(
   url: string,
-  { source, headers, timeoutMs = TIMEOUT_MS }: { source: ErrorSource; headers?: Record<string, string>; timeoutMs?: number },
+  {
+    source,
+    headers,
+    timeoutMs = TIMEOUT_MS,
+    post,
+  }: {
+    source: ErrorSource;
+    headers?: Record<string, string>;
+    timeoutMs?: number;
+    /** Si se indica, hace POST con este objeto como JSON. */
+    post?: unknown;
+  },
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const init: RequestInit =
+    post === undefined
+      ? { headers, signal: controller.signal }
+      : {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify(post),
+          signal: controller.signal,
+        };
   try {
     let res: Response;
     try {
-      res = await fetch(url, { headers, signal: controller.signal });
+      res = await fetch(url, init);
     } catch {
       throw new ApiError(0, controller.signal.aborted ? 'timeout' : 'offline', undefined, source);
     }

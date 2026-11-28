@@ -11,6 +11,9 @@ const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
 export const hasApi = API_URL.length > 0;
 
+/** Dirección completa de una ruta del proxy (por ejemplo, `/rso/start`). */
+export const proxyUrl = (path: string) => `${API_URL}${path}`;
+
 /** Consulta a Riot por el proxy. Los errores llegan tipados (ver `http.ts` y `errorInfo`). */
 export async function riotGet<T>(
   route: string,

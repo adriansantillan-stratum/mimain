@@ -39,6 +39,7 @@ function AppStack() {
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="rso" options={{ headerShown: false }} />
       <Stack.Screen name="home" options={{ headerShown: false }} />
       <Stack.Screen name="history" options={{ title: L.nav.history }} />
       <Stack.Screen name="stress" options={{ title: L.nav.stress }} />

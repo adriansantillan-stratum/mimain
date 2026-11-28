@@ -7,14 +7,17 @@
  * - No procesa el JSON: lo transmite tal cual para gastar el mínimo de CPU.
  * - Limita las consultas por instalación de la app y por IP, para que nadie pueda
  *   gastar la cuota de la clave de Riot de todos (ver `checkLimits`).
+ * - «Entrar con Riot» (RSO) vive en `rso.ts` y solo se activa con las credenciales de Riot.
  */
+
+import { handleRso, rsoEnabled, type RsoEnv } from './rso';
 
 /** Binding de Rate Limiting de Workers (límite aproximado, por ubicación de Cloudflare). */
 interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-interface Env {
+interface Env extends RsoEnv {
   RIOT_API_KEY?: string;
   /** Límite por instalación de la app (cabecera `X-MiMain-Client`). */
   CLIENT_LIMIT?: RateLimiter;
@@ -50,8 +53,8 @@ const QUERY_KEYS = new Set(['start', 'count', 'queue', 'type', 'startTime', 'end
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'X-MiMain-Client',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'X-MiMain-Client, Content-Type',
   'Access-Control-Expose-Headers': 'Retry-After',
 };
 
@@ -98,12 +101,19 @@ const KEY_FORMAT = /^RGAPI-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405);
 
     // Tolera espacios o saltos de línea pegados por error junto a la clave.
     const apiKey = env.RIOT_API_KEY?.trim() ?? '';
-
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith('/rso/')) {
+      const limited = await checkLimits(request, env);
+      if (limited) return limited;
+      return handleRso(request, url, env, { platforms: PLATFORMS, apiKey, json });
+    }
+
+    if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405);
+
     if (url.pathname === '/' || url.pathname === '/health') {
       // Diagnóstico sin revelar la clave: solo si existe y si tiene el formato RGAPI-<uuid>.
       return json({
@@ -111,6 +121,7 @@ export default {
         service: 'mimain-proxy',
         keyConfigured: apiKey.length > 0,
         keyFormatOk: KEY_FORMAT.test(apiKey),
+        rsoConfigured: rsoEnabled(env),
       });
     }
 

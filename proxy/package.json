@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "set-key": "wrangler secret put RIOT_API_KEY"
+    "set-key": "wrangler secret put RIOT_API_KEY",
+    "set-rso": "wrangler secret put RSO_CLIENT_ID && wrangler secret put RSO_CLIENT_SECRET",
+    "test": "node --test test/*.test.ts",
+    "mock-riot": "node test/mock-riot.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.166.0"
