@@ -1,14 +1,15 @@
-export function timeAgo(timestamp: number, now = Date.now()): string {
+import type { Dict } from './i18n/es';
+
+export function timeAgo(timestamp: number, L: Dict, now = Date.now()): string {
   const minutes = Math.max(0, Math.round((now - timestamp) / 60000));
-  if (minutes < 1) return 'ahora';
-  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 1) return L.time.now;
+  if (minutes < 60) return L.time.minutesAgo(minutes);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return L.time.hoursAgo(hours);
   const days = Math.round(hours / 24);
-  if (days === 1) return 'ayer';
-  if (days < 30) return `hace ${days} días`;
-  const months = Math.round(days / 30);
-  return months === 1 ? 'hace 1 mes' : `hace ${months} meses`;
+  if (days === 1) return L.time.yesterday;
+  if (days < 30) return L.time.daysAgo(days);
+  return L.time.monthsAgo(Math.round(days / 30));
 }
 
 export function formatDuration(seconds: number): string {
@@ -17,11 +18,17 @@ export function formatDuration(seconds: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-export function formatPlayTime(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)} min`;
+export function formatPlayTime(minutes: number, L: Dict): string {
+  if (minutes < 60) return L.time.minutes(Math.round(minutes));
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return m === 0 ? L.time.hours(h) : L.time.hoursMinutes(h, m);
+}
+
+/** «hace 2 h 10 min» el mismo día; después, «ayer», «hace 5 días», «hace 1 mes». */
+export function formatIdle(minutes: number, L: Dict, now = Date.now()): string {
+  if (minutes < 24 * 60) return L.time.ago(formatPlayTime(minutes, L));
+  return timeAgo(now - minutes * 60000, L, now);
 }
 
 export function percent(part: number, total: number): number {

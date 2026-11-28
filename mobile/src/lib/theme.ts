@@ -40,26 +40,30 @@ export type Tier =
   | 'CHALLENGER'
   | 'UNRANKED';
 
-type TierStyle = { name: string; accent: string; deep: string };
+type TierStyle = { accent: string; deep: string };
 
-/** Color de fondo según el nivel de Solo/Dúo (pedido en el boceto del MVP). */
+/** Color de fondo según el nivel de Solo/Dúo (pedido en el boceto del MVP). El nombre va en i18n. */
 export const TierStyles: Record<Tier, TierStyle> = {
-  IRON: { name: 'Hierro', accent: '#7A716B', deep: '#2B2523' },
-  BRONZE: { name: 'Bronce', accent: '#B06C48', deep: '#3A1E12' },
-  SILVER: { name: 'Plata', accent: '#A7B6BE', deep: '#2E3A40' },
-  GOLD: { name: 'Oro', accent: '#E0AE4C', deep: '#4A3410' },
-  PLATINUM: { name: 'Platino', accent: '#43BFB1', deep: '#0F3A36' },
-  EMERALD: { name: 'Esmeralda', accent: '#2BB673', deep: '#0B3A23' },
-  DIAMOND: { name: 'Diamante', accent: '#7A93FF', deep: '#1A2260' },
-  MASTER: { name: 'Maestro', accent: '#B35CF2', deep: '#35104F' },
-  GRANDMASTER: { name: 'Gran Maestro', accent: '#E5484D', deep: '#4A0F14' },
-  CHALLENGER: { name: 'Retador', accent: '#F4D27A', deep: '#1C4E80' },
-  UNRANKED: { name: 'Sin clasificar', accent: '#3A4250', deep: '#0A1428' },
+  IRON: { accent: '#7A716B', deep: '#2B2523' },
+  BRONZE: { accent: '#B06C48', deep: '#3A1E12' },
+  SILVER: { accent: '#A7B6BE', deep: '#2E3A40' },
+  GOLD: { accent: '#E0AE4C', deep: '#4A3410' },
+  PLATINUM: { accent: '#43BFB1', deep: '#0F3A36' },
+  EMERALD: { accent: '#2BB673', deep: '#0B3A23' },
+  DIAMOND: { accent: '#7A93FF', deep: '#1A2260' },
+  MASTER: { accent: '#B35CF2', deep: '#35104F' },
+  GRANDMASTER: { accent: '#E5484D', deep: '#4A0F14' },
+  CHALLENGER: { accent: '#F4D27A', deep: '#1C4E80' },
+  UNRANKED: { accent: '#3A4250', deep: '#0A1428' },
 };
 
-export function tierStyle(tier: string | undefined): TierStyle {
+export function tierKey(tier: string | undefined): Tier {
   const key = (tier ?? 'UNRANKED').toUpperCase() as Tier;
-  return TierStyles[key] ?? TierStyles.UNRANKED;
+  return key in TierStyles ? key : 'UNRANKED';
+}
+
+export function tierStyle(tier: string | undefined): TierStyle {
+  return TierStyles[tierKey(tier)];
 }
 
 /** Las divisiones no aplican a Maestro, Gran Maestro y Retador. */

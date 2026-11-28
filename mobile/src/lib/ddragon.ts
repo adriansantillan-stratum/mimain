@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useI18n } from './i18n';
+
 /**
  * Data Dragon: CDN oficial y gratuita de Riot (sin clave) con datos e imágenes por versión.
  * https://developer.riotgames.com/docs/lol#data-dragon
@@ -9,10 +11,11 @@ const DD = 'https://ddragon.leagueoflegends.com';
 export type ChampionInfo = { id: string; name: string; title: string };
 export type StaticData = { version: string; champions: Record<number, ChampionInfo> };
 
-async function fetchStaticData(): Promise<StaticData> {
+/** `locale`: idioma de Data Dragon según el teléfono (es_MX, en_US, pt_BR…). */
+async function fetchStaticData(locale: string): Promise<StaticData> {
   const versions: string[] = await (await fetch(`${DD}/api/versions.json`)).json();
   const version = versions[0];
-  const json = await (await fetch(`${DD}/cdn/${version}/data/es_MX/champion.json`)).json();
+  const json = await (await fetch(`${DD}/cdn/${version}/data/${locale}/champion.json`)).json();
   const champions: Record<number, ChampionInfo> = {};
   for (const c of Object.values(json.data) as { key: string; id: string; name: string; title: string }[]) {
     champions[Number(c.key)] = { id: c.id, name: c.name, title: c.title };
@@ -21,9 +24,10 @@ async function fetchStaticData(): Promise<StaticData> {
 }
 
 export function useStaticData() {
+  const { ddragon } = useI18n();
   return useQuery({
-    queryKey: ['ddragon'],
-    queryFn: fetchStaticData,
+    queryKey: ['ddragon', ddragon],
+    queryFn: () => fetchStaticData(ddragon),
     staleTime: 6 * 60 * 60 * 1000,
     gcTime: Infinity,
   });

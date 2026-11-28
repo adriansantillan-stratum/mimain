@@ -201,29 +201,32 @@ export type StressLevel = 'verde' | 'amarillo' | 'rojo';
 
 const ORDER: Record<StressLevel, number> = { verde: 0, amarillo: 1, rojo: 2 };
 
+/** Por qué se sugiere un nivel. El texto lo arma `reasonText` (i18n) en el idioma del teléfono. */
+export type StressReason = {
+  kind: 'lossStreak' | 'losses' | 'hours' | 'longSession' | 'heavyDeaths';
+  n: number;
+};
+
 /** Sugerencia automática a partir de la actividad de hoy (umbrales orientativos). */
-export function suggestLevel(s: SessionStats): { level: StressLevel; reasons: string[] } {
-  const reasons: string[] = [];
+export function suggestLevel(s: SessionStats): { level: StressLevel; reasons: StressReason[] } {
+  const reasons: StressReason[] = [];
   let level: StressLevel = 'verde';
-  const raise = (to: StressLevel, reason: string) => {
-    reasons.push(reason);
+  const raise = (to: StressLevel, kind: StressReason['kind'], n = 0) => {
+    reasons.push({ kind, n });
     if (ORDER[to] > ORDER[level]) level = to;
   };
 
-  if (s.lossStreak >= 3) raise('rojo', `Llevas ${s.lossStreak} derrotas seguidas.`);
-  else if (s.lossStreak === 2) raise('amarillo', 'Llevas 2 derrotas seguidas.');
+  if (s.lossStreak >= 3) raise('rojo', 'lossStreak', s.lossStreak);
+  else if (s.lossStreak === 2) raise('amarillo', 'lossStreak', 2);
 
-  if (s.losses >= 5) raise('rojo', `Sumas ${s.losses} derrotas en esta sesión.`);
-  else if (s.losses >= 3) raise('amarillo', `Sumas ${s.losses} derrotas en esta sesión.`);
+  if (s.losses >= 5) raise('rojo', 'losses', s.losses);
+  else if (s.losses >= 3) raise('amarillo', 'losses', s.losses);
 
-  const hours = s.minutes / 60;
-  if (s.minutes >= 180) raise('rojo', `Llevas más de ${Math.floor(hours)} horas de juego seguidas.`);
-  else if (s.minutes >= 90) raise('amarillo', 'Llevas más de hora y media de juego seguida.');
+  if (s.minutes >= 180) raise('rojo', 'hours', Math.floor(s.minutes / 60));
+  else if (s.minutes >= 90) raise('amarillo', 'longSession');
 
   // Señal de rendimiento, solo como pista suave: nunca sube a rojo por sí sola.
-  if (s.heavyDeaths >= 2) {
-    raise('amarillo', `En ${s.heavyDeaths} partidas de esta sesión moriste bastante más que de costumbre.`);
-  }
+  if (s.heavyDeaths >= 2) raise('amarillo', 'heavyDeaths', s.heavyDeaths);
 
   return { level, reasons };
 }
@@ -237,33 +240,6 @@ export function compareLevels(a: StressLevel, b: StressLevel): number {
 export function nextLevel(level: StressLevel): StressLevel {
   return level === 'verde' ? 'amarillo' : 'rojo';
 }
-
-export const LEVEL_COPY: Record<
-  StressLevel,
-  { label: string; feeling: string; title: string; message: string }
-> = {
-  verde: {
-    label: 'Verde',
-    feeling: 'Tranquilo y con energía',
-    title: 'Puedes seguir, a tu ritmo',
-    message:
-      'Qué bueno que te sientas bien. Si sigues jugando, toma agua, estírate entre partidas y no te saltes las comidas.',
-  },
-  amarillo: {
-    label: 'Amarillo',
-    feeling: 'Algo tenso o cansado',
-    title: 'Buen momento para una pausa',
-    message:
-      'Una pausa de 10 a 15 minutos ayuda a despejarte: levántate, respira y toma agua. Si vuelves, considera una partida normal o un ARAM antes de otra clasificatoria.',
-  },
-  rojo: {
-    label: 'Rojo',
-    feeling: 'Estresado o frustrado',
-    title: 'Hoy conviene parar',
-    message:
-      'Jugar con frustración suele traer más derrotas y malos ratos. Cerrar sesión ahora protege tu ánimo y tu LP. Mañana será otra partida.',
-  },
-};
 
 export function winRate(wins: number, losses: number): number {
   return percent(wins, wins + losses);

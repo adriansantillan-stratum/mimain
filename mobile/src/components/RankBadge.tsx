@@ -3,18 +3,20 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { winRate, type RankInfo } from '@/lib/analysis';
 import { rankEmblem } from '@/lib/ddragon';
-import { Colors, Fonts, hasDivisions, tierStyle } from '@/lib/theme';
+import { useStrings } from '@/lib/i18n';
+import { Colors, Fonts, hasDivisions, tierKey, tierStyle } from '@/lib/theme';
 
 const EMBLEM = 84;
 
 export function RankBadge({ rank, queueLabel }: { rank?: RankInfo; queueLabel: string }) {
+  const L = useStrings();
   if (!rank) {
     return (
       <View style={styles.panel}>
         <View style={styles.texts}>
           <Text style={styles.queue}>{queueLabel}</Text>
-          <Text style={styles.tier}>Sin clasificar</Text>
-          <Text style={styles.detail}>Juega tus partidas de posicionamiento para obtener rango.</Text>
+          <Text style={styles.tier}>{L.rank.unranked}</Text>
+          <Text style={styles.detail}>{L.rank.placements}</Text>
         </View>
       </View>
     );
@@ -30,13 +32,15 @@ export function RankBadge({ rank, queueLabel }: { rank?: RankInfo; queueLabel: s
       <View style={styles.texts}>
         <Text style={styles.queue}>{queueLabel}</Text>
         <Text style={[styles.tier, { color: t.accent }]}>
-          {t.name}
+          {L.tiers[tierKey(rank.tier)]}
           {hasDivisions(rank.tier) ? ` ${rank.division}` : ''}
           <Text style={styles.lp}>{`  ${rank.lp} LP`}</Text>
         </Text>
         <Text style={styles.detail}>
-          {rank.wins}V · {rank.losses}D ·{' '}
-          <Text style={{ color: wr >= 50 ? Colors.win : Colors.loss }}>{wr}% victorias</Text>
+          {rank.wins}
+          {L.common.winShort} · {rank.losses}
+          {L.common.lossShort} ·{' '}
+          <Text style={{ color: wr >= 50 ? Colors.win : Colors.loss }}>{L.rank.winRate(wr)}</Text>
         </Text>
       </View>
     </View>

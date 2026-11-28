@@ -1,14 +1,16 @@
 import { Redirect } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LegalFooter } from '@/components/LegalFooter';
-import { MimoArt } from '@/components/MimoArt';
+import { PetArt } from '@/components/PetArt';
 import { MOOD_COLOR, XpBar } from '@/components/PetCard';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { useStaticData, type ChampionInfo } from '@/lib/ddragon';
 import { formatPlayTime, timeAgo } from '@/lib/format';
-import { AURA_COPY, EMBLEMS, MOOD_COPY, REST_RULES, STAGES, XP, type PetEvent } from '@/lib/pet';
+import { reasonText, useStrings, type Dict } from '@/lib/i18n';
+import { gestureOf, MAX_LEVEL, REST_RULES, STAGES, XP, type PetEvent } from '@/lib/pet';
 import { describePet, usePet } from '@/lib/petStore';
 import { useProfile } from '@/lib/profile';
 import { useSavedAccount } from '@/lib/storage';
@@ -16,58 +18,45 @@ import { Colors, Fonts } from '@/lib/theme';
 
 type Tone = 'gold' | 'bad' | 'muted';
 
-function eventCopy(e: PetEvent, champions: Record<number, ChampionInfo>) {
-  const champ = (id: number) => champions[id]?.name ?? 'tu campeón';
+function eventCopy(e: PetEvent, champions: Record<number, ChampionInfo>, L: Dict) {
+  const champ = (id: number) => champions[id]?.name ?? L.common.yourChampion;
   const row = (title: string, detail: string, xp: string, tone: Tone) => ({ title, detail, xp, tone });
+  const E = L.pet.events;
   switch (e.kind) {
     case 'born':
-      return row(
-        'Mimo nació',
-        e.games ? `Creció con tus últimas ${e.games} partidas` : 'Te acompañará desde tu próxima partida',
-        '',
-        'muted',
-      );
+      return row(E.born, e.games ? E.bornWith(e.games) : E.bornNew, '', 'muted');
     case 'rest':
       return e.kept
-        ? row('Descansaste como dijiste', e.level === 'rojo' ? 'Paraste por hoy' : 'Hiciste una pausa', `+${e.xp} XP`, 'gold')
-        : row('Volviste antes de descansar', 'Sin bonus esta vez. No pasa nada.', '0 XP', 'muted');
-    case 'match':
-      if (e.afk) return row(`AFK con ${champ(e.championId)}`, 'Se reinició tu racha sin AFK y Mimo se asustó', '0 XP', 'bad');
-      if (e.remake) return row('Remake', 'No cuenta para Mimo', '0 XP', 'muted');
-      return row(
-        `${e.win ? 'Victoria' : 'Derrota'} con ${champ(e.championId)}`,
-        e.reasons.length ? e.reasons.join(' · ') : 'Partida completa',
-        `+${e.xp} XP`,
-        'gold',
-      );
+        ? row(E.restKept, e.level === 'rojo' ? E.restDayOff : E.restPause, `+${e.xp} XP`, 'gold')
+        : row(E.restBroken, E.restBrokenDetail, '0 XP', 'muted');
+    case 'match': {
+      if (e.afk) return row(E.afk(champ(e.championId)), E.afkDetail, '0 XP', 'bad');
+      if (e.remake) return row(L.common.remake, E.remakeDetail, '0 XP', 'muted');
+      const gestures = e.reasons.map((r) => {
+        const g = gestureOf(r);
+        return g ? L.gestures[g] : r;
+      });
+      return row(E.result(e.win, champ(e.championId)), gestures.length ? gestures.join(' · ') : E.fullGame, `+${e.xp} XP`, 'gold');
+    }
   }
 }
 
 const TONE_COLOR: Record<Tone, string> = { gold: Colors.gold, bad: Colors.loss, muted: Colors.textDim };
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** Explica con datos por qué Mimo está como está (las mismas reglas que `moodScore`). */
-function moodWhy(pet: ReturnType<typeof describePet>): string[] {
+/** Explica con datos por qué Clona está como está (las mismas reglas que `moodScore`). */
+function moodWhy(pet: ReturnType<typeof describePet>, L: Dict): string[] {
   const { mood, factors: f, sessionReasons, idleMinutes } = pet;
-  if (mood.key === 'cansado') return ['Tu sesión de ahora sugiere descansar:', ...sessionReasons];
+  const W = L.pet.why;
+  if (mood.key === 'cansado') return [W.tired, ...sessionReasons.map((r) => reasonText(r, L))];
   if (mood.key === 'dormido') {
-    return [
-      idleMinutes === null
-        ? 'Todavía no hay partidas recientes.'
-        : `Tu última partida terminó ${timeAgo(Date.now() - idleMinutes * 60000)}. Mimo duerme tras 12 h sin jugar.`,
-    ];
+    return [idleMinutes === null ? W.noRecent : W.sleeping(timeAgo(Date.now() - idleMinutes * 60000, L))];
   }
   const lines: string[] = [];
-  if (f.wins + f.losses > 0) {
-    lines.push(
-      `${plural(f.wins, 'victoria', 'victorias')} (+8) y ${plural(f.losses, 'derrota', 'derrotas')} (−6) en las últimas 24 h`,
-    );
-  }
-  if (f.gestures > 0) lines.push(`${plural(f.gestures, 'gesto', 'gestos')} de equipo (+2 cada uno)`);
-  if (f.rests > 0) lines.push(`${plural(f.rests, 'descanso cumplido', 'descansos cumplidos')} (+20)`);
-  if (f.afk > 0) lines.push(`${plural(f.afk, 'AFK', 'AFK')} en las últimas 48 h (−35)`);
-  if (lines.length === 0) lines.push('Sin partidas en las últimas 24 h: Mimo está en su punto de calma.');
+  if (f.wins + f.losses > 0) lines.push(W.winsLosses(f.wins, f.losses));
+  if (f.gestures > 0) lines.push(W.gestures(f.gestures));
+  if (f.rests > 0) lines.push(W.rests(f.rests));
+  if (f.afk > 0) lines.push(W.afk(f.afk));
+  if (lines.length === 0) lines.push(W.calm);
   return lines;
 }
 
@@ -91,124 +80,182 @@ function Rule({ xp, text }: { xp: string; text: string }) {
 
 export default function PetScreen() {
   const insets = useSafeAreaInsets();
+  const L = useStrings();
   const { data: saved } = useSavedAccount();
   const profileQuery = useProfile(saved);
   const petQuery = usePet(profileQuery.data);
   const staticQuery = useStaticData();
+  const [preview, setPreview] = useState<number | null>(null);
 
   if (saved === null) return <Redirect href="/login" />;
   if (profileQuery.isError) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
-  if (!profileQuery.data || !petQuery.data) return <LoadingState label="Despertando a Mimo…" />;
+  if (!profileQuery.data || !petQuery.data) return <LoadingState label={L.pet.loading} />;
 
   const profile = profileQuery.data;
   const ledger = petQuery.data;
   const pet = describePet(ledger, profile.matches);
-  const { info, stage, mood, streak, aura, emblem, pledge, bestToday, games } = pet;
+  const { info, stage, reachedStage, renown, mood, streak, aura, emblem, pledge, bestToday, games } = pet;
   const champions = staticQuery.data?.champions ?? {};
-  const copy = MOOD_COPY[mood.key];
+  const copy = L.moods[mood.key];
   const color = MOOD_COLOR[mood.key];
-  const next = STAGES[stage + 1];
-  const why = moodWhy(pet);
+  const current = STAGES[stage];
+  const name = (i: number) => L.stages[STAGES[i].key].name;
+  const plusTag = (i: number) => (STAGES[i].plus ? ` (${L.pet.plus})` : '');
+  const nextReach = STAGES[reachedStage + 1];
+  const nextVisible = STAGES[stage + 1];
+  const why = moodWhy(pet, L);
+  // Por defecto, la galería muestra la forma que viene (o la final si ya llegó).
+  const shown = preview ?? Math.min(reachedStage + 1, STAGES.length - 1);
+  const shownStage = STAGES[shown];
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-      {profile.demo ? <Text style={styles.demo}>DEMO · datos ficticios</Text> : null}
+      {profile.demo ? <Text style={styles.demo}>{L.common.demoBadge}</Text> : null}
 
       <View style={styles.habitat}>
-        <MimoArt stage={stage} mood={mood.key} aura={aura} emblem={emblem} size={240} />
+        <PetArt stage={stage} mood={mood.key} aura={aura} emblem={emblem} renown={renown} size={240} moves interactive />
       </View>
-      <Text style={styles.name}>Mimo</Text>
-      <Text style={styles.stage}>
-        {STAGES[stage].name} · Nivel {info.level}
-      </Text>
+      <Text style={styles.name}>{L.pet.name}</Text>
+      <Text style={styles.stage}>{L.pet.stageLine(name(stage), info.level)}</Text>
+      <Text style={styles.tapHint}>{L.pet.tapHint}</Text>
 
       <View style={styles.xpBlock}>
         <XpBar progress={info.progress} height={10} />
         <Text style={styles.xpText}>
-          {info.current} / {info.needed} XP para el nivel {info.level + 1}
-          {next ? ` · evoluciona a ${next.name} en el nivel ${next.minLevel}` : ''}
+          {info.max
+            ? L.pet.maxLevel(MAX_LEVEL)
+            : L.pet.xpToNext(info.current, info.needed, info.level + 1) +
+              (nextReach ? L.pet.evolvesAt(L.stages[nextReach.key].name + plusTag(reachedStage + 1), nextReach.minLevel) : '')}
         </Text>
       </View>
+
+      {reachedStage > stage ? <Text style={styles.plusNote}>{L.pet.plusUnlocked(name(reachedStage))}</Text> : null}
 
       <View style={[styles.moodCard, { borderColor: color }]}>
         <View style={styles.moodHead}>
           <Text style={[styles.moodLabel, { color }]}>{copy.label}</Text>
-          <Text style={styles.moodScore}>Ánimo {mood.score}/100</Text>
+          <Text style={styles.moodScore}>{L.pet.moodScore(mood.score)}</Text>
         </View>
         <Text style={styles.body}>{copy.message}</Text>
-        <Text style={styles.whyTitle}>Por qué está así</Text>
+        <Text style={styles.whyTitle}>{L.pet.whyTitle}</Text>
         {why.map((line) => (
           <Text key={line} style={styles.why}>
             • {line}
           </Text>
         ))}
-        <Text style={styles.note}>
-          Cada partida pesa al principio y se borra sola en 24 h. El ánimo no quita nivel ni equipo.
-        </Text>
+        <Text style={styles.note}>{L.pet.moodNote}</Text>
       </View>
 
       {pledge ? (
         <View style={[styles.panel, { borderColor: Colors.hextech }]}>
-          <Text style={styles.panelTitle}>Descanso prometido</Text>
+          <Text style={styles.panelTitle}>{L.pet.pledgeTitle}</Text>
           <Text style={styles.body}>
             {pledge.remainingMs > 0
-              ? `Si esperas ${formatPlayTime(pledge.remainingMs / 60000)} más antes de volver a jugar, Mimo gana +${pledge.xp} XP.`
-              : `¡Cumpliste ${pledge.label}! Mimo recibirá +${pledge.xp} XP cuando vuelvas a jugar.`}
+              ? L.pet.pledgeWait(formatPlayTime(pledge.remainingMs / 60000, L), pledge.xp)
+              : L.pet.pledgeDone(L.rest[pledge.level], pledge.xp)}
           </Text>
         </View>
       ) : null}
 
-      <Text style={styles.section}>Equipo de Mimo</Text>
+      <Text style={styles.section}>{L.pet.gearTitle}</Text>
       <View style={styles.panel}>
         <Text style={styles.body}>
-          <Text style={styles.strong}>{STAGES[stage].name}: </Text>
-          {STAGES[stage].gear}.
-          {next ? ` En el nivel ${next.minLevel} será ${next.name}: ${next.gear}.` : ' Es su forma final.'}
+          <Text style={styles.strong}>{name(stage)}: </Text>
+          {L.stages[current.key].gear}.
+          {nextVisible
+            ? L.pet.gearNext(nextVisible.minLevel, name(stage + 1) + plusTag(stage + 1), L.stages[nextVisible.key].gear)
+            : L.pet.gearFinal}
         </Text>
+        <Text style={styles.body}>{L.pet.move(L.moves[current.move])}</Text>
         {stage >= 2 ? (
           <Text style={styles.body}>
-            <Text style={styles.strong}>Emblema del escudo: {EMBLEMS[emblem].name}. </Text>
-            {EMBLEMS[emblem].detail} Sale del gesto de equipo que más repites en tus últimas 20 partidas.
+            <Text style={styles.strong}>{L.pet.emblemTitle(L.emblems[emblem].name)}</Text>
+            {L.emblems[emblem].detail} {L.pet.emblemDetail}
           </Text>
         ) : (
           <Text style={styles.body}>
-            <Text style={styles.strong}>Emblema del escudo: </Text>
-            llega con el escudo, en el nivel 6. Hoy sería «{EMBLEMS[emblem].name}»: {EMBLEMS[emblem].detail.toLowerCase()}
+            <Text style={styles.strong}>{L.pet.emblemLockedTitle}</Text>
+            {L.pet.emblemLocked(L.emblems[emblem].name, L.emblems[emblem].detail.toLowerCase())}
           </Text>
         )}
         <Text style={styles.body}>
-          <Text style={styles.strong}>Aura: {AURA_COPY[aura]}. </Text>
-          Brilla cuando Mimo está feliz o tranquilo, y más con 10 partidas seguidas sin AFK. Se apaga si está
-          decaído, triste o agotado.
+          <Text style={styles.strong}>{L.pet.auraTitle(L.auras[aura])}</Text>
+          {L.pet.auraDetail}
         </Text>
       </View>
 
+      <Text style={styles.section}>{L.pet.evolutionsTitle}</Text>
+      <View style={styles.panel}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+          {STAGES.map((st, i) => {
+            const selected = i === shown;
+            return (
+              <Pressable
+                key={st.key}
+                onPress={() => setPreview(i)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${name(i)}, ${L.pet.level(st.minLevel)}${st.plus ? `, ${L.pet.plus}` : ''}`}
+                style={[styles.thumb, selected && styles.thumbActive]}>
+                <View style={styles.thumbArt}>
+                  <PetArt stage={i} mood="feliz" aura={2} emblem={emblem} size={60} animate={false} />
+                </View>
+                <Text style={styles.thumbName} numberOfLines={1}>
+                  {name(i)}
+                </Text>
+                <Text style={[styles.thumbLevel, i === stage && { color: Colors.hextech }]}>
+                  {i === stage ? L.pet.current : L.pet.level(st.minLevel)}
+                </Text>
+                {st.plus ? <Text style={styles.plusBadge}>{L.pet.plus}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={styles.preview}>
+          <View style={styles.previewArt}>
+            <PetArt key={shown} stage={shown} mood="feliz" aura={3} emblem={emblem} size={150} moves interactive />
+          </View>
+          <View style={styles.previewText}>
+            <Text style={styles.previewName}>
+              {name(shown)}
+              {shownStage.plus ? <Text style={styles.plusInline}>{`  ${L.pet.plus}`}</Text> : null}
+            </Text>
+            <Text style={styles.previewLevel}>{L.pet.level(shownStage.minLevel)}</Text>
+            <Text style={styles.previewBody}>{L.stages[shownStage.key].gear}.</Text>
+            <Text style={styles.previewBody}>{L.pet.move(L.moves[shownStage.move])}</Text>
+            <Text style={styles.note}>{L.pet.evolutionsHint}</Text>
+          </View>
+        </View>
+        <Text style={styles.note}>{L.pet.plusNote}</Text>
+        <Text style={styles.note}>{L.pet.renown(renown, MAX_LEVEL)}</Text>
+      </View>
+
       <View style={styles.stats}>
-        <Stat value={String(streak)} label="Racha sin AFK" />
-        <Stat value={String(ledger.xp)} label="XP total" />
-        <Stat value={String(games)} label="Partidas con Mimo" />
+        <Stat value={String(streak)} label={L.pet.statStreak} />
+        <Stat value={String(ledger.xp)} label={L.pet.statXp} />
+        <Stat value={String(games)} label={L.pet.statGames} />
       </View>
 
       {bestToday ? (
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Tu mejor partida de hoy</Text>
+          <Text style={styles.panelTitle}>{L.pet.bestToday}</Text>
           <Text style={styles.body}>
-            {champions[bestToday.championId]?.name ?? 'Tu campeón'} · {bestToday.kda.join('/')}
-            {bestToday.win ? ' · Victoria' : ' · Derrota'}
+            {champions[bestToday.championId]?.name ?? L.common.yourChampion} · {bestToday.kda.join('/')} ·{' '}
+            {bestToday.win ? L.common.victory : L.common.defeat}
           </Text>
         </View>
       ) : null}
 
-      <Text style={styles.section}>Últimos momentos</Text>
+      <Text style={styles.section}>{L.pet.moments}</Text>
       <View style={styles.panel}>
         {ledger.events.slice(0, 10).map((e) => {
-          const c = eventCopy(e, champions);
+          const c = eventCopy(e, champions, L);
           return (
             <View key={`${e.kind}_${e.id}`} style={styles.event}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.eventTitle}>{c.title}</Text>
                 <Text style={styles.eventDetail}>
-                  {c.detail} · {timeAgo(e.at)}
+                  {c.detail} · {timeAgo(e.at, L)}
                 </Text>
               </View>
               {c.xp ? <Text style={[styles.eventXp, { color: TONE_COLOR[c.tone] }]}>{c.xp}</Text> : null}
@@ -217,23 +264,14 @@ export default function PetScreen() {
         })}
       </View>
 
-      <Text style={styles.section}>Cómo crece Mimo</Text>
+      <Text style={styles.section}>{L.pet.howTitle}</Text>
       <View style={styles.panel}>
-        <Rule xp={`+${XP.game}`} text="Terminar una partida sin irte AFK." />
-        <Rule xp={`+${XP.win}`} text="Ganar. Suma poco a propósito: Mimo no premia solo ganar." />
-        <Rule
-          xp={`+${XP.teamEach}`}
-          text={`Por cada gesto de equipo: participar en los asesinatos, salvar a un aliado, curar o proteger, dar visión (máx. +${XP.teamMax}).`}
-        />
-        <Rule
-          xp={`+${REST_RULES.amarillo.xp}/${REST_RULES.rojo.xp}`}
-          text="Cumplir la pausa (amarillo) o el descanso (rojo) que elegiste en «¿Cómo te sientes?»."
-        />
-        <Rule xp="0" text="Irte AFK o un remake. Perder no quita XP: solo baja un poco el ánimo, que se recupera solo." />
-        <Text style={styles.note}>
-          El nivel y el equipo de Mimo nunca se pierden. El ánimo, el aura y el emblema cambian con lo reciente.
-          Mimo vive en este teléfono y no se compara con nadie.
-        </Text>
+        <Rule xp={`+${XP.game}`} text={L.pet.rules.game} />
+        <Rule xp={`+${XP.win}`} text={L.pet.rules.win} />
+        <Rule xp={`+${XP.teamEach}`} text={L.pet.rules.team(XP.teamMax)} />
+        <Rule xp={`+${REST_RULES.amarillo.xp}/${REST_RULES.rojo.xp}`} text={L.pet.rules.rest} />
+        <Rule xp="0" text={L.pet.rules.zero} />
+        <Text style={styles.note}>{L.pet.howNote}</Text>
       </View>
 
       <LegalFooter />
@@ -259,6 +297,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: 272,
     height: 272,
+    marginTop: 12,
     borderRadius: 136,
     alignItems: 'center',
     justifyContent: 'center',
@@ -268,8 +307,10 @@ const styles = StyleSheet.create({
   },
   name: { fontFamily: Fonts.display, color: Colors.goldLight, fontSize: 30, textAlign: 'center', letterSpacing: 2 },
   stage: { color: Colors.textDim, fontSize: 14, textAlign: 'center', marginTop: -8 },
+  tapHint: { color: Colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: -6 },
   xpBlock: { gap: 6 },
   xpText: { color: Colors.textDim, fontSize: 12.5, textAlign: 'center' },
+  plusNote: { color: Colors.gold, fontSize: 12.5, textAlign: 'center', lineHeight: 18 },
   moodCard: { borderWidth: 1.5, borderRadius: 6, padding: 14, gap: 6, backgroundColor: Colors.bgSoft },
   moodHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   moodLabel: { fontFamily: Fonts.display, fontSize: 18, letterSpacing: 1 },
@@ -293,6 +334,42 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     textTransform: 'uppercase',
   },
+  thumbs: { gap: 8, paddingVertical: 4, paddingHorizontal: 2 },
+  thumb: {
+    width: 82,
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 8,
+    borderWidth: 1,
+    borderColor: Colors.panelBorder,
+    borderRadius: 6,
+    backgroundColor: Colors.panel,
+    gap: 2,
+  },
+  thumbActive: { borderColor: Colors.gold, backgroundColor: 'rgba(200,170,110,0.14)' },
+  thumbArt: { width: 60, height: 60, marginBottom: 4 },
+  thumbName: { color: Colors.goldLight, fontSize: 11.5, fontWeight: '700', maxWidth: 76 },
+  thumbLevel: { color: Colors.textDim, fontSize: 10.5 },
+  plusBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    color: Colors.bg,
+    backgroundColor: Colors.gold,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    paddingHorizontal: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingVertical: 10 },
+  previewArt: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
+  previewText: { flex: 1, gap: 4 },
+  previewName: { fontFamily: Fonts.display, color: Colors.goldLight, fontSize: 18 },
+  plusInline: { fontFamily: undefined, color: Colors.gold, fontSize: 12, fontWeight: '800' },
+  previewLevel: { color: Colors.textDim, fontSize: 12.5 },
+  previewBody: { color: Colors.text, fontSize: 13.5, lineHeight: 19 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: {
     flex: 1,

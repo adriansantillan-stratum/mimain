@@ -8,22 +8,30 @@ import { MatchRow } from '@/components/MatchRow';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { winRate, type MatchSummary } from '@/lib/analysis';
 import { useStaticData } from '@/lib/ddragon';
+import { useStrings } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
 import { useSavedAccount } from '@/lib/storage';
 import { Colors, Fonts } from '@/lib/theme';
 
 function Summary({ matches }: { matches: MatchSummary[] }) {
+  const L = useStrings();
   const played = matches.filter((m) => !m.remake);
   const wins = played.filter((m) => m.win).length;
   const losses = played.length - wins;
   const wr = winRate(wins, losses);
   return (
     <View style={styles.summary}>
-      <Text style={styles.summaryTitle}>Últimas {matches.length} partidas</Text>
+      <Text style={styles.summaryTitle}>{L.history.lastN(matches.length)}</Text>
       <Text style={styles.summaryLine}>
-        <Text style={{ color: Colors.win }}>{wins}V</Text>
+        <Text style={{ color: Colors.win }}>
+          {wins}
+          {L.common.winShort}
+        </Text>
         {'  ·  '}
-        <Text style={{ color: Colors.loss }}>{losses}D</Text>
+        <Text style={{ color: Colors.loss }}>
+          {losses}
+          {L.common.lossShort}
+        </Text>
         {'  ·  '}
         <Text style={{ color: wr >= 50 ? Colors.win : Colors.loss }}>{wr}%</Text>
       </Text>
@@ -41,13 +49,14 @@ function Summary({ matches }: { matches: MatchSummary[] }) {
 
 export default function History() {
   const insets = useSafeAreaInsets();
+  const L = useStrings();
   const { data: saved } = useSavedAccount();
   const profileQuery = useProfile(saved);
   const staticQuery = useStaticData();
 
   if (saved === null) return <Redirect href="/login" />;
   if (profileQuery.isError) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
-  if (!profileQuery.data || !staticQuery.data) return <LoadingState label="Cargando historial…" />;
+  if (!profileQuery.data || !staticQuery.data) return <LoadingState label={L.history.loading} />;
 
   const { matches } = profileQuery.data;
   const { version, champions } = staticQuery.data;
@@ -59,13 +68,13 @@ export default function History() {
       contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       ListHeaderComponent={<Summary matches={matches} />}
-      ListEmptyComponent={<Text style={styles.empty}>Todavía no hay partidas recientes.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{L.history.empty}</Text>}
       renderItem={({ item }) => <MatchRow match={item} champion={champions[item.championId]} version={version} />}
       onRefresh={() => profileQuery.refetch()}
       refreshing={profileQuery.isRefetching}
       ListFooterComponent={
         <View style={styles.footer}>
-          <GoldButton label="¿Sigo jugando?" onPress={() => router.push('/stress')} />
+          <GoldButton label={L.history.keepPlaying} onPress={() => router.push('/stress')} />
           <LegalFooter />
         </View>
       }

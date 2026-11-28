@@ -3,18 +3,20 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { championLoadingArt, type ChampionInfo } from '@/lib/ddragon';
+import { useStrings } from '@/lib/i18n';
 import { Colors, Fonts } from '@/lib/theme';
 
 type Props = { champion: ChampionInfo; width: number; onPress: () => void };
 
 /** Arte vertical oficial del campeón (Data Dragon, 308×560) dentro de un marco dorado. */
 export function ChampionCard({ champion, width, onPress }: Props) {
+  const L = useStrings();
   const height = Math.round((width * 560) / 308);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Campeón principal: ${champion.name}. Toca para ver tu historial.`}
+      accessibilityLabel={L.home.championA11y(champion.name)}
       style={({ pressed }) => [styles.frame, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
       <View style={styles.inner}>
         <Image

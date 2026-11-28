@@ -9,13 +9,14 @@ import { ErrorState, LoadingState } from '@/components/StateViews';
 import {
   compareLevels,
   currentSession,
-  LEVEL_COPY,
   nextLevel,
   suggestLevel,
   type SessionStats,
   type StressLevel,
+  type StressReason,
 } from '@/lib/analysis';
-import { formatPlayTime, timeAgo } from '@/lib/format';
+import { formatIdle, formatPlayTime } from '@/lib/format';
+import { reasonText, useStrings } from '@/lib/i18n';
 import { REST_RULES } from '@/lib/pet';
 import { usePet, usePetActions } from '@/lib/petStore';
 import { useProfile } from '@/lib/profile';
@@ -35,12 +36,6 @@ const LEVEL_COLOR: Record<StressLevel, string> = {
   rojo: Colors.rojo,
 };
 
-/** «hace 2 h 10 min» el mismo día; después, «ayer», «hace 5 días», «hace 1 mes». */
-function formatIdle(minutes: number): string {
-  if (minutes < 24 * 60) return `hace ${formatPlayTime(minutes)}`;
-  return timeAgo(Date.now() - minutes * 60000);
-}
-
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
@@ -50,58 +45,60 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SessionCard({ stats, level, reasons }: { stats: SessionStats; level: StressLevel; reasons: string[] }) {
+function SessionCard({ stats, level, reasons }: { stats: SessionStats; level: StressLevel; reasons: StressReason[] }) {
+  const L = useStrings();
+  const S = L.stress;
   return (
     <View style={styles.panel}>
-      <Text style={styles.panelTitle}>Lo que vemos en tus partidas</Text>
+      <Text style={styles.panelTitle}>{S.seenTitle}</Text>
       {stats.games === 0 ? (
         <Text style={styles.body}>
-          {stats.idleMinutes === null
-            ? 'Todavía no hay partidas recientes.'
-            : `No tienes una sesión activa: tu última partida terminó ${formatIdle(stats.idleMinutes)}.`}
+          {stats.idleMinutes === null ? S.noRecent : S.noSession(formatIdle(stats.idleMinutes, L))}
         </Text>
       ) : (
         <View style={styles.stats}>
-          <Stat label="Partidas" value={String(stats.games)} />
-          <Stat label="Tiempo" value={formatPlayTime(stats.minutes)} />
-          <Stat label="Derrotas" value={String(stats.losses)} />
-          <Stat label="Racha de derrotas" value={String(stats.lossStreak)} />
+          <Stat label={S.statGames} value={String(stats.games)} />
+          <Stat label={S.statTime} value={formatPlayTime(stats.minutes, L)} />
+          <Stat label={S.statLosses} value={String(stats.losses)} />
+          <Stat label={S.statLossStreak} value={String(stats.lossStreak)} />
         </View>
       )}
       <View style={[styles.autoPill, { borderColor: LEVEL_COLOR[level] }]}>
         <View style={[styles.dot, { backgroundColor: LEVEL_COLOR[level] }]} />
         <Text style={styles.body}>
-          Sugerencia según tus partidas:{' '}
-          <Text style={{ color: LEVEL_COLOR[level], fontWeight: '700' }}>{LEVEL_COPY[level].label}</Text>
+          {S.autoSuggestion}{' '}
+          <Text style={{ color: LEVEL_COLOR[level], fontWeight: '700' }}>{L.levels[level].label}</Text>
         </Text>
       </View>
       {reasons.length ? (
         reasons.map((r) => (
-          <Text key={r} style={styles.reason}>
-            • {r}
+          <Text key={r.kind} style={styles.reason}>
+            • {reasonText(r, L)}
           </Text>
         ))
       ) : (
-        <Text style={styles.reason}>Sin señales de cansancio en esta sesión.</Text>
+        <Text style={styles.reason}>{S.noSignals}</Text>
       )}
-      <Text style={styles.note}>Es solo una referencia. Cómo te sientes lo decides tú.</Text>
+      <Text style={styles.note}>{S.onlyReference}</Text>
     </View>
   );
 }
 
 export default function Stress() {
   const insets = useSafeAreaInsets();
+  const L = useStrings();
+  const S = L.stress;
   const { data: saved } = useSavedAccount();
   const profileQuery = useProfile(saved);
   const { signOut } = useAccountActions();
-  // Asegura que Mimo exista antes de prometerle un descanso.
+  // Asegura que Clona exista antes de prometerle un descanso.
   usePet(profileQuery.data);
   const { promiseRest } = usePetActions();
   const [selected, setSelected] = useState<StressLevel | null>(null);
 
   if (saved === null) return <Redirect href="/login" />;
   if (profileQuery.isError) return <ErrorState error={profileQuery.error} onRetry={() => profileQuery.refetch()} />;
-  if (!profileQuery.data) return <LoadingState label="Revisando tu sesión…" />;
+  if (!profileQuery.data) return <LoadingState label={S.loading} />;
 
   const stats = currentSession(profileQuery.data.matches);
   const suggestion = suggestLevel(stats);
@@ -132,11 +129,7 @@ export default function Stress() {
     router.replace({ pathname: '/login', params: { bye: '1' } });
   }
 
-  const ACTION: Record<StressLevel, { label: string; offer: string; run: () => void }> = {
-    verde: { label: 'Seguir jugando', offer: 'Seguir jugando', run: goBack },
-    amarillo: { label: 'Tomaré una pausa', offer: 'Mejor tomo una pausa', run: takeBreak },
-    rojo: { label: 'Cerrar sesión y descansar', offer: 'Mejor cierro por hoy', run: closeSession },
-  };
+  const RUN: Record<StressLevel, () => void> = { verde: goBack, amarillo: takeBreak, rojo: closeSession };
 
   // Lo que muestran los datos frente a lo que dice el jugador.
   const gap = selected ? compareLevels(auto, selected) : 0;
@@ -144,10 +137,8 @@ export default function Stress() {
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-      <Text style={styles.question}>¿Cómo te sientes ahora?</Text>
-      <Text style={styles.subtitle}>
-        Tú decides. Más abajo te mostramos lo que vemos en tus partidas, solo como referencia.
-      </Text>
+      <Text style={styles.question}>{S.question}</Text>
+      <Text style={styles.subtitle}>{S.subtitle}</Text>
       {LEVELS.map((level) => {
         const active = selected === level;
         const color = LEVEL_COLOR[level];
@@ -157,7 +148,7 @@ export default function Stress() {
             onPress={() => choose(level)}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={`${LEVEL_COPY[level].label}: ${LEVEL_COPY[level].feeling}`}
+            accessibilityLabel={`${L.levels[level].label}: ${L.levels[level].feeling}`}
             style={({ pressed }) => [
               styles.levelButton,
               { borderColor: color, backgroundColor: active ? `${color}33` : `${color}12` },
@@ -165,8 +156,8 @@ export default function Stress() {
             ]}>
             <View style={[styles.levelSwatch, { backgroundColor: color }]} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.levelLabel, { color }]}>{LEVEL_COPY[level].label}</Text>
-              <Text style={styles.levelFeeling}>{LEVEL_COPY[level].feeling}</Text>
+              <Text style={[styles.levelLabel, { color }]}>{L.levels[level].label}</Text>
+              <Text style={styles.levelFeeling}>{L.levels[level].feeling}</Text>
             </View>
             {active ? <Text style={[styles.check, { color }]}>✓</Text> : null}
           </Pressable>
@@ -175,57 +166,40 @@ export default function Stress() {
 
       {selected ? (
         <View style={[styles.result, { borderColor: LEVEL_COLOR[selected] }]}>
-          <Text style={[styles.resultTitle, { color: LEVEL_COLOR[selected] }]}>{LEVEL_COPY[selected].title}</Text>
-          <Text style={styles.body}>{LEVEL_COPY[selected].message}</Text>
+          <Text style={[styles.resultTitle, { color: LEVEL_COLOR[selected] }]}>{L.levels[selected].title}</Text>
+          <Text style={styles.body}>{L.levels[selected].message}</Text>
 
-          {offer ? (
+          {offer && offer !== 'verde' ? (
             <View style={[styles.contrast, { borderColor: LEVEL_COLOR[auto] }]}>
-              <Text style={styles.contrastTitle}>Un dato, por si te sirve</Text>
-              <Text style={styles.body}>
-                Elegiste {LEVEL_COPY[selected].label.toLowerCase()} y lo respetamos: tú te conoces mejor. Aun así, tus
-                partidas de esta sesión muestran algunas señales de cansancio:
-              </Text>
+              <Text style={styles.contrastTitle}>{S.contrastTitle}</Text>
+              <Text style={styles.body}>{S.contrastIntro(L.levels[selected].label.toLowerCase())}</Text>
               {suggestion.reasons.map((r) => (
-                <Text key={r} style={styles.reason}>
-                  • {r}
+                <Text key={r.kind} style={styles.reason}>
+                  • {reasonText(r, L)}
                 </Text>
               ))}
-              <Text style={styles.body}>
-                En estos casos, a mucha gente le ayuda {offer === 'amarillo' ? 'una pausa corta' : 'parar por hoy'}.
-                Si prefieres seguir, adelante.
-              </Text>
+              <Text style={styles.body}>{S.contrastOffer(offer)}</Text>
             </View>
           ) : gap < 0 ? (
-            <Text style={styles.note}>
-              Tus partidas no muestran tanto cansancio, pero lo que sientes cuenta más que los números.
-            </Text>
+            <Text style={styles.note}>{S.lessTired}</Text>
           ) : selected !== 'verde' ? (
-            <Text style={styles.note}>Coincide con lo que vemos en tus partidas.</Text>
+            <Text style={styles.note}>{S.agrees}</Text>
           ) : null}
 
           {selected !== 'verde' ? (
-            <Text style={styles.petNote}>
-              Si cumples {REST_RULES[selected].label} antes de volver a jugar, Mimo gana +{REST_RULES[selected].xp} XP
-              de descanso.
-            </Text>
+            <Text style={styles.petNote}>{S.petRest(L.rest[selected], REST_RULES[selected].xp)}</Text>
           ) : null}
           <GoldButton
-            label={ACTION[selected].label}
+            label={S.actions[selected].label}
             variant={selected === 'rojo' ? 'danger' : 'ghost'}
-            onPress={ACTION[selected].run}
+            onPress={RUN[selected]}
           />
-          {selected === 'rojo' ? (
-            <Text style={styles.note}>
-              MiMain no puede cerrar League of Legends en tu PC. Al cerrar sesión, te recordamos hacerlo tú.
-            </Text>
-          ) : null}
+          {selected === 'rojo' ? <Text style={styles.note}>{S.cantCloseLol}</Text> : null}
 
           {offer && offer !== 'verde' ? (
             <>
-              <GoldButton label={ACTION[offer].offer} variant="ghost" onPress={ACTION[offer].run} />
-              <Text style={styles.petNote}>
-                Si cumples {REST_RULES[offer].label}, Mimo gana +{REST_RULES[offer].xp} XP.
-              </Text>
+              <GoldButton label={S.actions[offer].offer} variant="ghost" onPress={RUN[offer]} />
+              <Text style={styles.petNote}>{S.petOffer(L.rest[offer], REST_RULES[offer].xp)}</Text>
             </>
           ) : null}
         </View>
@@ -234,12 +208,8 @@ export default function Stress() {
       <SessionCard stats={stats} level={auto} reasons={suggestion.reasons} />
 
       <View style={styles.disclaimer}>
-        <Text style={styles.disclaimerTitle}>Aviso importante</Text>
-        <Text style={styles.disclaimerText}>
-          Estas son sugerencias generales de bienestar basadas en tu actividad reciente y en cómo dices sentirte. No
-          son un diagnóstico ni reemplazan el consejo de un profesional de la salud. Tú decides si sigues jugando. Si
-          el estrés, la ansiedad o la frustración se vuelven frecuentes, busca apoyo profesional.
-        </Text>
+        <Text style={styles.disclaimerTitle}>{S.disclaimerTitle}</Text>
+        <Text style={styles.disclaimerText}>{S.disclaimer}</Text>
       </View>
     </ScrollView>
   );

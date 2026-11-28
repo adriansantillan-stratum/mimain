@@ -134,7 +134,10 @@ export async function fetchProfile(saved: SavedAccount): Promise<Profile> {
 export function useProfile(saved: SavedAccount | null | undefined) {
   return useQuery({
     queryKey: ['profile', saved?.platform, saved?.gameName, saved?.tagLine, saved?.demo ?? false],
-    queryFn: () => (saved!.demo ? Promise.resolve(buildDemoProfile()) : fetchProfile(saved!)),
+    queryFn: () =>
+      saved!.demo
+        ? Promise.resolve(buildDemoProfile(Date.now(), saved!.gameName, saved!.platform))
+        : fetchProfile(saved!),
     enabled: !!saved,
     staleTime: 2 * 60 * 1000,
     retry: (count, err) =>

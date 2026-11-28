@@ -2,12 +2,14 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text } from 'react-native';
 
+import { useStrings } from '@/lib/i18n';
 import { Colors, Fonts } from '@/lib/theme';
 
 const native = Platform.OS !== 'web';
 
 /** Splash animado dentro de la app (Expo Go no muestra el splash nativo). */
 export function IntroSplash({ onDone }: { onDone: () => void }) {
+  const L = useStrings();
   const [appear] = useState(() => new Animated.Value(0));
   const [fade] = useState(() => new Animated.Value(1));
 
@@ -26,7 +28,7 @@ export function IntroSplash({ onDone }: { onDone: () => void }) {
       <Animated.View style={[styles.center, { opacity: appear, transform: [{ scale }] }]}>
         <Image source={require('@/assets/images/splash-icon.png')} style={styles.logo} contentFit="contain" />
         <Text style={styles.title}>MiMain</Text>
-        <Text style={styles.tagline}>Tu campeón · Tu rango · Tu ritmo</Text>
+        <Text style={styles.tagline}>{L.intro.tagline}</Text>
       </Animated.View>
     </Animated.View>
   );

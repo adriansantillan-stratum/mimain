@@ -61,7 +61,8 @@ function toMatch(row: Row, endedAt: number, i: number, afk = false): MatchSummar
   };
 }
 
-export function buildDemoProfile(now = Date.now()): Profile {
+/** `gameName` y `platform` salen de la cuenta demo guardada (nombre traducido y servidor del país). */
+export function buildDemoProfile(now = Date.now(), gameName = 'Invocador', platform = 'la1'): Profile {
   const matches: MatchSummary[] = [];
   let end = now - 20 * 60 * 1000;
   TODAY.forEach((row, i) => {
@@ -75,9 +76,9 @@ export function buildDemoProfile(now = Date.now()): Profile {
   });
 
   return {
-    gameName: 'Invocador',
+    gameName,
     tagLine: 'DEMO',
-    platform: 'la1',
+    platform,
     puuid: 'demo',
     iconId: 23,
     level: 187,

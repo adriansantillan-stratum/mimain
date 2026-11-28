@@ -12,34 +12,26 @@ import { ErrorState, LoadingState } from '@/components/StateViews';
 import { TierBackground } from '@/components/TierBackground';
 import { pickMainChampion, winRate, type MainChampion } from '@/lib/analysis';
 import { championSplashArt, profileIcon, useStaticData } from '@/lib/ddragon';
+import { useI18n, type Dict } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
 import { getPlatform } from '@/lib/regions';
 import { useAccountActions, useSavedAccount } from '@/lib/storage';
 import { Colors, Fonts } from '@/lib/theme';
 
-function thousands(n: number): string {
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
-
-function mainChampionLines(main: MainChampion): [string, string] {
+function mainChampionLines(main: MainChampion, L: Dict, tag: string): [string, string] {
   switch (main.source) {
     case 'ranked':
-      return [
-        `${main.games} partidas · ${winRate(main.wins!, main.games! - main.wins!)}% de victorias`,
-        'Tu más jugado en clasificatoria (últimas 20 partidas)',
-      ];
+      return [L.home.rankedLine(main.games!, winRate(main.wins!, main.games! - main.wins!)), L.home.rankedSub];
     case 'mastery':
-      return [
-        `Maestría ${main.masteryLevel} · ${thousands(main.masteryPoints!)} puntos`,
-        'Tu campeón con más maestría',
-      ];
+      return [L.home.masteryLine(main.masteryLevel!, main.masteryPoints!.toLocaleString(tag)), L.home.masterySub];
     default:
-      return [`${main.games} partidas recientes`, 'Tu más jugado últimamente'];
+      return [L.home.recentLine(main.games!), L.home.recentSub];
   }
 }
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const { L, tag } = useI18n();
   const { width } = useWindowDimensions();
   const { data: saved } = useSavedAccount();
   const profileQuery = useProfile(saved);
@@ -58,12 +50,13 @@ export default function Home() {
   if (staticQuery.isError) {
     return <ErrorState error={staticQuery.error} onRetry={() => staticQuery.refetch()} />;
   }
-  if (!profileQuery.data || !staticQuery.data) return <LoadingState label="Invocando tu perfil…" />;
+  if (!profileQuery.data || !staticQuery.data) return <LoadingState label={L.home.loading} />;
 
   const profile = profileQuery.data;
   const { version, champions } = staticQuery.data;
   const main = pickMainChampion(profile);
   const champion = main ? champions[main.championId] : undefined;
+  const lines = main ? mainChampionLines(main, L, tag) : null;
   const cardWidth = Math.min(Math.round(width * 0.6), 280);
 
   return (
@@ -87,37 +80,35 @@ export default function Home() {
               {profile.gameName}
               <Text style={styles.tag}>#{profile.tagLine}</Text>
             </Text>
-            <Text style={styles.meta}>
-              Nivel {profile.level} · {getPlatform(profile.platform).label}
-            </Text>
+            <Text style={styles.meta}>{L.home.meta(profile.level, getPlatform(profile.platform).label)}</Text>
           </View>
-          <Pressable onPress={changeAccount} accessibilityRole="button" hitSlop={10}>
-            <Text style={styles.link}>Cambiar</Text>
+          <Pressable onPress={changeAccount} accessibilityRole="button" accessibilityLabel={L.common.changeAccount} hitSlop={10}>
+            <Text style={styles.link}>{L.home.change}</Text>
           </Pressable>
         </View>
 
-        {profile.demo ? <Text style={styles.demo}>DEMO · datos ficticios</Text> : null}
+        {profile.demo ? <Text style={styles.demo}>{L.common.demoBadge}</Text> : null}
 
-        <Text style={styles.section}>Tu campeón principal</Text>
-        {champion && main ? (
+        <Text style={styles.section}>{L.home.mainTitle}</Text>
+        {champion && lines ? (
           <View style={styles.cardBlock}>
             <ChampionCard champion={champion} width={cardWidth} onPress={() => router.push('/history')} />
-            <Text style={styles.mainLine}>{mainChampionLines(main)[0]}</Text>
+            <Text style={styles.mainLine}>{lines[0]}</Text>
             <Text style={styles.hint}>
-              {mainChampionLines(main)[1]} · Toca la tarjeta para ver tu historial
+              {lines[1]} · {L.home.tapCard}
             </Text>
           </View>
         ) : (
-          <Text style={styles.empty}>Aún no hay partidas suficientes para elegir tu campeón principal.</Text>
+          <Text style={styles.empty}>{L.home.noMain}</Text>
         )}
 
-        <RankBadge rank={profile.solo} queueLabel="Clasificatoria Solo/Dúo" />
+        <RankBadge rank={profile.solo} queueLabel={L.home.soloQueue} />
 
         <PetCard profile={profile} />
 
         <View style={styles.actions}>
-          <GoldButton label="¿Cómo te sientes?" onPress={() => router.push('/stress')} />
-          <GoldButton label="Ver historial" variant="ghost" onPress={() => router.push('/history')} />
+          <GoldButton label={L.home.howFeel} onPress={() => router.push('/stress')} />
+          <GoldButton label={L.home.viewHistory} variant="ghost" onPress={() => router.push('/history')} />
         </View>
 
         <LegalFooter />

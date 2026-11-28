@@ -16,13 +16,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoldButton } from '@/components/GoldButton';
 import { LegalFooter } from '@/components/LegalFooter';
 import { TierBackground } from '@/components/TierBackground';
+import { errorText, useI18n } from '@/lib/i18n';
 import { detectPlatform, lookupAccount } from '@/lib/profile';
-import { getPlatform, PLATFORMS } from '@/lib/regions';
+import { getPlatform, platformForRegion, PLATFORMS } from '@/lib/regions';
 import { ApiError, hasApi } from '@/lib/riot';
 import { useAccountActions } from '@/lib/storage';
 import { Colors, Fonts } from '@/lib/theme';
 
-const DEFAULT_PLATFORM = 'la1';
 const TAG_MAX = 5;
 
 /** El tag no lleva «#» ni espacios, y Riot permite hasta 5 caracteres. */
@@ -32,12 +32,15 @@ function cleanTag(value: string): string {
 
 export default function Login() {
   const insets = useSafeAreaInsets();
+  const { L, lang, region } = useI18n();
   const { bye } = useLocalSearchParams<{ bye?: string }>();
   const { save } = useAccountActions();
   const tagInput = useRef<TextInputInstance>(null);
+  // Servidor inicial según el país del teléfono (el jugador puede cambiarlo).
+  const [initialPlatform] = useState(() => platformForRegion(region, lang));
   const [gameName, setGameName] = useState('');
-  const [platform, setPlatform] = useState(DEFAULT_PLATFORM);
-  const [tagLine, setTagLine] = useState(getPlatform(DEFAULT_PLATFORM).defaultTag);
+  const [platform, setPlatform] = useState(initialPlatform);
+  const [tagLine, setTagLine] = useState(getPlatform(initialPlatform).defaultTag);
   // Mientras el jugador no escriba su propio tag, sigue al servidor elegido.
   const [tagEdited, setTagEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,16 +80,16 @@ export default function Login() {
     const name = gameName.trim();
     const tag = tagLine.trim();
     if (name.length < 3 || name.length > 16) {
-      setError('Escribe tu nombre de Riot ID (entre 3 y 16 caracteres).');
+      setError(L.login.errName);
       return;
     }
     if (tag.length < 2) {
-      setError('Escribe tu tag: lo ves en el cliente de LoL, debajo de tu nombre.');
+      setError(L.login.errTag);
       return;
     }
     const parsed = { gameName: name, tagLine: tag };
     if (!hasApi) {
-      setError('Aún no está configurado el servidor (proxy) con la clave de Riot. Mientras tanto, prueba el modo demo.');
+      setError(L.login.errNoApi);
       return;
     }
     setLoading(true);
@@ -102,14 +105,15 @@ export default function Login() {
       router.replace('/home');
     } catch (e) {
       const notFound = e instanceof ApiError && e.status === 404;
+      const riotId = `${parsed.gameName}#${parsed.tagLine}`;
       setError(
         notFound && !tagEdited
-          ? `No encontramos «${parsed.gameName}#${parsed.tagLine}». Si tu tag no es ${parsed.tagLine}, escríbelo en el campo # (lo ves en el cliente de LoL, debajo de tu nombre).`
+          ? L.login.notFoundDefaultTag(riotId, parsed.tagLine)
           : notFound
-            ? `No encontramos «${parsed.gameName}#${parsed.tagLine}». Revisa el nombre y el tag en el cliente de LoL, debajo de tu nombre.`
+            ? L.login.notFound(riotId)
             : e instanceof ApiError
-              ? e.message
-              : 'No pudimos conectar. Intenta de nuevo.',
+              ? errorText(e, L)
+              : L.login.errConnect,
       );
     } finally {
       setLoading(false);
@@ -117,7 +121,7 @@ export default function Login() {
   }
 
   async function onDemo() {
-    await save({ gameName: 'Invocador', tagLine: 'DEMO', platform: 'la1', demo: true });
+    await save({ gameName: L.login.demoName, tagLine: 'DEMO', platform: initialPlatform, demo: true });
     router.replace('/home');
   }
 
@@ -128,24 +132,22 @@ export default function Login() {
           contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled">
           <Text style={styles.brand}>MiMain</Text>
-          <Text style={styles.tagline}>Tu campeón, tu rango y tu historial de un vistazo.</Text>
+          <Text style={styles.tagline}>{L.login.tagline}</Text>
 
           {bye ? (
             <View style={styles.byeBox}>
-              <Text style={styles.byeTitle}>Sesión cerrada. Buen descanso.</Text>
-              <Text style={styles.byeText}>
-                Recuerda cerrar también League of Legends en tu PC. Vuelve cuando te sientas mejor.
-              </Text>
+              <Text style={styles.byeTitle}>{L.login.byeTitle}</Text>
+              <Text style={styles.byeText}>{L.login.byeText}</Text>
             </View>
           ) : null}
 
           <View style={styles.idRow}>
             <View style={styles.nameCol}>
-              <Text style={styles.label}>Nombre</Text>
+              <Text style={styles.label}>{L.login.name}</Text>
               <TextInput
                 value={gameName}
                 onChangeText={onChangeName}
-                placeholder="Tu nombre de Riot ID"
+                placeholder={L.login.namePlaceholder}
                 placeholderTextColor={Colors.textMuted}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -154,11 +156,11 @@ export default function Login() {
                 returnKeyType="go"
                 onSubmitEditing={onSubmit}
                 style={styles.input}
-                accessibilityLabel="Nombre de tu Riot ID"
+                accessibilityLabel={L.login.nameA11y}
               />
             </View>
             <View style={styles.tagCol}>
-              <Text style={styles.label}>Tag</Text>
+              <Text style={styles.label}>{L.login.tag}</Text>
               <View style={styles.tagBox}>
                 <Text style={styles.hash} onPress={() => tagInput.current?.focus()} accessible={false}>
                   #
@@ -176,16 +178,14 @@ export default function Login() {
                   returnKeyType="go"
                   onSubmitEditing={onSubmit}
                   style={styles.tagInput}
-                  accessibilityLabel="Tag de tu Riot ID, sin el numeral"
+                  accessibilityLabel={L.login.tagA11y}
                 />
               </View>
             </View>
           </View>
-          <Text style={styles.hint}>
-            El tag se completa con el de tu servidor. Cámbialo solo si el tuyo es distinto.
-          </Text>
+          <Text style={styles.hint}>{L.login.tagHint}</Text>
 
-          <Text style={styles.label}>Servidor</Text>
+          <Text style={styles.label}>{L.login.server}</Text>
           <View style={styles.chips}>
             {PLATFORMS.map((p) => {
               const active = p.id === platform;
@@ -194,7 +194,7 @@ export default function Login() {
                   key={p.id}
                   onPress={() => choosePlatform(p.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Servidor ${p.label}`}
+                  accessibilityLabel={L.login.serverA11y(p.label)}
                   accessibilityState={{ selected: active }}
                   style={[styles.chip, active && styles.chipActive]}>
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>{p.label}</Text>
@@ -202,13 +202,13 @@ export default function Login() {
               );
             })}
           </View>
-          <Text style={styles.hint}>Si Riot lo informa, detectamos tu servidor automáticamente.</Text>
+          <Text style={styles.hint}>{L.login.serverHint}</Text>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={styles.actions}>
-            <GoldButton label="Entrar" onPress={onSubmit} loading={loading} />
-            <GoldButton label="Ver demo" variant="ghost" onPress={onDemo} />
+            <GoldButton label={L.login.enter} onPress={onSubmit} loading={loading} />
+            <GoldButton label={L.login.demo} variant="ghost" onPress={onDemo} />
           </View>
 
           <LegalFooter />

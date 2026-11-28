@@ -1,6 +1,8 @@
 # MiMain
 
-App móvil para jugadores de League of Legends. Muestra tu campeón principal, tu historial reciente y un **nivel de estrés** que sugiere pausas sin decidir por ti. Incluye a **Mimo**, una mascota original que crece cuando terminas partidas sin AFK, juegas en equipo y descansas a tiempo.
+App móvil para jugadores de League of Legends. Muestra tu campeón principal, tu historial reciente y un **nivel de estrés** que sugiere pausas sin decidir por ti. Incluye a **Clona**, una mascota original que crece cuando terminas partidas sin AFK, juegas en equipo y descansas a tiempo.
+
+La app sigue el idioma del teléfono: español, inglés o portugués. Cualquier otro idioma usa inglés. Los textos están en `mobile/src/lib/i18n/`.
 
 > Estado: MVP en desarrollo. Todavía no está publicada en Google Play.
 

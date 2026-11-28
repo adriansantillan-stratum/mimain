@@ -1,5 +1,5 @@
 /**
- * Guarda a Mimo en el teléfono (sin servidor ni base de datos: costo US$0).
+ * Guarda a Clona en el teléfono (sin servidor ni base de datos: costo US$0).
  * Un libro por cuenta (PUUID). Sobrevive al «cerrar sesión», para que el
  * descanso prometido en el botón rojo se pueda cumplir y premiar al volver.
  */
@@ -19,14 +19,22 @@ import {
   pledgeStatus,
   petMood,
   playStyle,
+  renownStars,
   stageFor,
+  visibleStage,
   withPledge,
   type PetLedger,
   type RestLevel,
 } from './pet';
 
-/** Todo lo que muestran la tarjeta y la pantalla de Mimo, calculado de una vez. */
-export function describePet(ledger: PetLedger, matches: MatchSummary[], now = Date.now()) {
+/**
+ * ¿Tiene MiMain Plus? Todavía no hay cobros (Google Play Billing llega con el APK de la
+ * tienda), así que nadie lo tiene: las formas Plus se ven solo en «Evoluciones».
+ */
+export const HAS_PLUS = false;
+
+/** Todo lo que muestran la tarjeta y la pantalla de Clona, calculado de una vez. */
+export function describePet(ledger: PetLedger, matches: MatchSummary[], now = Date.now(), hasPlus = HAS_PLUS) {
   const info = levelInfo(ledger.xp);
   const session = currentSession(matches, now);
   const suggestion = suggestLevel(session);
@@ -34,7 +42,11 @@ export function describePet(ledger: PetLedger, matches: MatchSummary[], now = Da
   const streak = cleanStreak(ledger.events);
   return {
     info,
-    stage: stageFor(info.level),
+    /** La forma que se ve (sin Plus, como máximo Ancestral). */
+    stage: visibleStage(info.level, hasPlus),
+    /** La forma que alcanza el nivel, sea o no de Plus. */
+    reachedStage: stageFor(info.level),
+    renown: renownStars(info.level),
     mood,
     streak,
     aura: auraLevel(mood.key, streak),
@@ -49,14 +61,22 @@ export function describePet(ledger: PetLedger, matches: MatchSummary[], now = Da
   };
 }
 
-const keyFor = (puuid: string) => `mimain.pet.v1.${puuid}`;
+/**
+ * v2 (26 de noviembre de 2026): Clona nace en Brote y solo cuentan las partidas posteriores.
+ * Los libros v1 (que contaban las últimas 20 partidas al nacer) eran de pruebas y se descartan.
+ */
+const keyFor = (puuid: string) => `mimain.pet.v2.${puuid}`;
+const legacyKey = (puuid: string) => `mimain.pet.v1.${puuid}`;
 
 async function loadLedger(puuid: string): Promise<PetLedger | null> {
   try {
     const raw = await AsyncStorage.getItem(keyFor(puuid));
-    if (!raw) return null;
+    if (!raw) {
+      await AsyncStorage.removeItem(legacyKey(puuid));
+      return null;
+    }
     const parsed = JSON.parse(raw) as PetLedger;
-    return parsed.version === 1 && parsed.puuid === puuid ? parsed : null;
+    return parsed.version === 2 && parsed.puuid === puuid ? parsed : null;
   } catch {
     return null;
   }
@@ -66,13 +86,15 @@ async function saveLedger(ledger: PetLedger): Promise<void> {
   try {
     await AsyncStorage.setItem(keyFor(ledger.puuid), JSON.stringify(ledger));
   } catch {
-    // Si no se puede guardar, Mimo se recalcula desde el historial la próxima vez.
+    // Si no se puede guardar, Clona se recalcula desde el historial la próxima vez.
   }
 }
 
 async function syncPet(profile: Profile): Promise<PetLedger> {
   const stored = await loadLedger(profile.puuid);
-  const base = stored ?? newLedger(profile.puuid, Date.now(), profile.matches.length);
+  const base =
+    stored ??
+    newLedger(profile.puuid, Date.now(), { countPast: profile.demo === true, games: profile.matches.length });
   const next = applyMatches(base, profile.matches);
   if (next !== stored) await saveLedger(next);
   return next;

@@ -4,26 +4,38 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { MatchSummary } from '@/lib/analysis';
 import { championIcon, type ChampionInfo } from '@/lib/ddragon';
 import { formatDuration, timeAgo } from '@/lib/format';
+import { useStrings } from '@/lib/i18n';
 import { queueName } from '@/lib/queues';
 import { Colors } from '@/lib/theme';
 
 type Props = { match: MatchSummary; champion?: ChampionInfo; version: string };
 
 export function MatchRow({ match, champion, version }: Props) {
+  const L = useStrings();
   const color = match.remake ? Colors.remake : match.win ? Colors.win : Colors.loss;
   const result = match.remake
-    ? 'Remake'
+    ? L.common.remake
     : match.placement
-      ? `Puesto ${match.placement}`
+      ? L.match.placement(match.placement)
       : match.win
-        ? 'Victoria'
-        : 'Derrota';
+        ? L.common.victory
+        : L.common.defeat;
+  const queue = queueName(match.queueId, match.gameMode, L);
+  const ago = timeAgo(match.endedAt, L);
 
   return (
     <View
       style={[styles.row, { backgroundColor: `${color}14` }]}
       accessible
-      accessibilityLabel={`${result} en ${queueName(match.queueId, match.gameMode)} con ${champion?.name ?? 'campeón'}, ${match.kills} asesinatos, ${match.deaths} muertes y ${match.assists} asistencias, ${timeAgo(match.endedAt)}`}>
+      accessibilityLabel={L.match.a11y(
+        result,
+        queue,
+        champion?.name ?? L.common.aChampion,
+        match.kills,
+        match.deaths,
+        match.assists,
+        ago,
+      )}>
       <View style={[styles.stripe, { backgroundColor: color }]} />
       {champion ? (
         <Image
@@ -37,11 +49,11 @@ export function MatchRow({ match, champion, version }: Props) {
       )}
       <View style={styles.middle}>
         <Text style={styles.queue} numberOfLines={1}>
-          {queueName(match.queueId, match.gameMode)}
+          {queue}
         </Text>
         <Text style={styles.sub} numberOfLines={1}>
           <Text style={[styles.result, { color }]}>{result}</Text>
-          {`  ·  ${timeAgo(match.endedAt)}`}
+          {`  ·  ${ago}`}
         </Text>
       </View>
       <View style={styles.right}>

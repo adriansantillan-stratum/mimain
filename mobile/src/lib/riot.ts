@@ -8,29 +8,17 @@ const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
 export const hasApi = API_URL.length > 0;
 
+/**
+ * Error de la API. El texto para el jugador lo arma `errorText` (i18n) según el
+ * idioma del teléfono; aquí solo se guarda qué pasó.
+ */
 export class ApiError extends Error {
   constructor(
     public status: number,
-    message: string,
+    public kind: 'http' | 'noServer' | 'offline' = 'http',
     public retryAfter?: number,
   ) {
-    super(message);
-  }
-}
-
-function messageFor(status: number, retryAfter?: number): string {
-  switch (status) {
-    case 404:
-      return 'No encontramos esa cuenta o dato en este servidor.';
-    case 429:
-      return `Demasiadas consultas seguidas. Intenta de nuevo en ${retryAfter ?? 'unos'} segundos.`;
-    case 401:
-    case 403:
-      return 'La clave de Riot del servidor no es válida o caducó (las claves de desarrollo duran 24 h).';
-    case 500:
-      return 'El servidor no tiene configurada la clave de Riot.';
-    default:
-      return status >= 500 ? 'Riot no responde en este momento. Intenta más tarde.' : `Error ${status}.`;
+    super(kind === 'http' ? `HTTP ${status}` : kind);
   }
 }
 
@@ -39,7 +27,7 @@ export async function riotGet<T>(
   pathSegments: (string | number)[],
   query?: Record<string, string | number>,
 ): Promise<T> {
-  if (!hasApi) throw new ApiError(0, 'No hay un servidor configurado. Usa el modo demo.');
+  if (!hasApi) throw new ApiError(0, 'noServer');
   const path = pathSegments.map((s) => encodeURIComponent(String(s))).join('/');
   const qs = query
     ? '?' + Object.entries(query).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&')
@@ -50,11 +38,11 @@ export async function riotGet<T>(
       headers: { 'X-MiMain-Client': await getClientId() },
     });
   } catch {
-    throw new ApiError(0, 'Sin conexión. Revisa tu internet.');
+    throw new ApiError(0, 'offline');
   }
   if (!res.ok) {
     const retry = Number(res.headers.get('Retry-After')) || undefined;
-    throw new ApiError(res.status, messageFor(res.status, retry), retry);
+    throw new ApiError(res.status, 'http', retry);
   }
   return (await res.json()) as T;
 }

@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { ApiError } from '@/lib/riot';
+import { errorText, useStrings } from '@/lib/i18n';
 import { Colors, Fonts } from '@/lib/theme';
 
 import { GoldButton } from './GoldButton';
@@ -17,15 +17,14 @@ export function LoadingState({ label }: { label: string }) {
 type ErrorProps = { error: unknown; onRetry: () => void; onChangeAccount?: () => void };
 
 export function ErrorState({ error, onRetry, onChangeAccount }: ErrorProps) {
-  const message =
-    error instanceof ApiError ? error.message : 'Ocurrió un problema inesperado. Intenta de nuevo.';
+  const L = useStrings();
   return (
     <View style={styles.root}>
-      <Text style={styles.title}>No pudimos cargar tu perfil</Text>
-      <Text style={styles.message}>{message}</Text>
+      <Text style={styles.title}>{L.errors.loadProfile}</Text>
+      <Text style={styles.message}>{errorText(error, L)}</Text>
       <View style={styles.actions}>
-        <GoldButton label="Reintentar" onPress={onRetry} />
-        {onChangeAccount ? <GoldButton label="Cambiar cuenta" variant="ghost" onPress={onChangeAccount} /> : null}
+        <GoldButton label={L.common.retry} onPress={onRetry} />
+        {onChangeAccount ? <GoldButton label={L.common.changeAccount} variant="ghost" onPress={onChangeAccount} /> : null}
       </View>
     </View>
   );

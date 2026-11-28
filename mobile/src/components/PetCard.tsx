@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MimoArt } from '@/components/MimoArt';
+import { PetArt } from '@/components/PetArt';
 import type { Profile } from '@/lib/analysis';
-import { MOOD_COPY, STAGES, type MoodKey } from '@/lib/pet';
+import { useStrings } from '@/lib/i18n';
+import { MAX_LEVEL, STAGES, type MoodKey } from '@/lib/pet';
 import { describePet, usePet } from '@/lib/petStore';
 import { Colors, Fonts } from '@/lib/theme';
 
@@ -25,28 +26,30 @@ export function XpBar({ progress, height = 6 }: { progress: number; height?: num
   );
 }
 
-/** Tarjeta compacta para el inicio. Toca para abrir la pantalla de Mimo. */
+/** Tarjeta compacta para el inicio. Toca para abrir la pantalla de Clona. */
 export function PetCard({ profile }: { profile: Profile }) {
+  const L = useStrings();
   const pet = usePet(profile);
   if (!pet.data) return null;
-  const { info, stage, mood, aura, emblem } = describePet(pet.data, profile.matches);
-  const copy = MOOD_COPY[mood.key];
+  const { info, stage, renown, mood, aura, emblem } = describePet(pet.data, profile.matches);
+  const copy = L.moods[mood.key];
+  const stageName = L.stages[STAGES[stage].key].name;
 
   return (
     <Pressable
       onPress={() => router.push('/pet')}
       accessibilityRole="button"
-      accessibilityLabel={`Ver a Mimo. Nivel ${info.level}, ${STAGES[stage].name}, ${copy.label}`}
+      accessibilityLabel={`${L.pet.name}. ${L.pet.stageLine(stageName, info.level)}, ${copy.label}`}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
-      <MimoArt stage={stage} mood={mood.key} aura={aura} emblem={emblem} size={84} />
+      <PetArt stage={stage} mood={mood.key} aura={aura} emblem={emblem} renown={renown} size={84} />
       <View style={styles.body}>
         <Text style={styles.title}>
-          Mimo <Text style={styles.level}>· Nivel {info.level} · {STAGES[stage].name}</Text>
+          {L.pet.name} <Text style={styles.level}>· {L.pet.stageLine(stageName, info.level)}</Text>
         </Text>
         <Text style={[styles.mood, { color: MOOD_COLOR[mood.key] }]}>{copy.label}</Text>
         <XpBar progress={info.progress} />
         <Text style={styles.hint}>
-          {info.current}/{info.needed} XP para el nivel {info.level + 1}
+          {info.max ? L.pet.maxLevel(MAX_LEVEL) : L.pet.xpToNext(info.current, info.needed, info.level + 1)}
         </Text>
       </View>
       <Text style={styles.chevron}>›</Text>
